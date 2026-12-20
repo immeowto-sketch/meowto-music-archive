@@ -12,3 +12,21 @@
 .form-buttons .full{margin-top:12px}
 #cancelEdit{margin-top:12px;white-space:nowrap}
 @media(max-width:620px){.form-buttons{flex-wrap:wrap}.form-buttons .full{width:100%}}
+
+/* Voicebank profile images and editor */
+.voicebank-form{max-width:620px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin:20px 0;box-shadow:0 7px 22px #d9b9ca14}
+.voicebank-form-fields{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.voicebank-form-fields>input{flex:1;min-width:180px;margin:0}
+.voicebank-upload{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff8fb;color:#9b7186;font-size:11px;cursor:pointer}
+.voicebank-upload input{display:block;max-width:155px;border:0;padding:5px 0 0;margin:0;font-size:10px;box-shadow:none}
+.voicebank-preview{display:flex;align-items:center;gap:10px;margin-top:13px;color:var(--muted);font-size:11px}
+.voicebank-preview img{width:58px;height:58px;border-radius:15px;object-fit:cover;border:1px solid var(--line)}
+.voicebank-preview>span{width:58px;height:58px;border-radius:15px;background:var(--pink2);display:grid;place-items:center;color:#ce7d9e;font-size:24px}
+.voicebank-preview small{font-size:11px}
+.voicebank-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:17px;padding:13px;min-width:0;box-shadow:0 7px 22px #d9b9ca14}
+.voicebank-avatar{width:76px;height:76px;flex:0 0 76px;border-radius:15px;overflow:hidden;background:linear-gradient(135deg,#ffe0ed,#dff4ec);display:grid;place-items:center;color:#d17d9f;font-size:28px}
+.voicebank-avatar img{width:100%;height:100%;object-fit:cover}
+.voicebank-card-info{min-width:0}
+.voicebank-card-info>b{display:block;overflow-wrap:anywhere}
+.voicebank-card-info>small{display:block;color:var(--muted);margin-top:4px}
+.voicebank-card-actions{margin-top:9px}

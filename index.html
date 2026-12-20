@@ -106,7 +106,18 @@
 
       <section id="page-voicebanks" class="page">
         <div class="section-head"><div><p class="eyebrow">VOICE COLLECTION</p><h3>Voicebanks</h3></div></div>
-        <form id="voicebankForm" class="inline-form"><input name="name" required maxlength="100" placeholder="Tên voicebank..."><button class="primary">＋ Add</button></form>
+        <form id="voicebankForm" class="voicebank-form">
+          <div class="voicebank-form-fields">
+            <input name="name" required maxlength="100" placeholder="Tên voicebank...">
+            <label class="voicebank-upload">Ảnh profile
+              <input id="voicebankAvatar" name="avatar" type="file" accept="image/*">
+            </label>
+            <button id="voicebankSubmit" class="primary" type="submit">＋ Add</button>
+            <button id="cancelVoicebankEdit" class="small-btn hidden" type="button">Hủy sửa</button>
+          </div>
+          <div id="voicebankPreview" class="voicebank-preview"><span>☁</span><small>Ảnh xem trước</small></div>
+          <p id="voicebankMessage" class="field-hint">Có thể bỏ trống ảnh nếu chưa muốn thêm.</p>
+        </form>
         <div id="voicebankList" class="voicebank-list"></div>
       </section>
     </main>

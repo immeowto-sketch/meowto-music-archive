@@ -39,3 +39,9 @@ DEPLOY WITH CLOUDFLARE PAGES
 This is a starter version. Playlist track management, voicebank artwork,
 banner management, editing/deleting songs, and a complete RLS audit are
 planned follow-up tasks.
+
+VOICEBANK PROFILE IMAGES
+- Run add-voicebank-avatar.sql once in Supabase SQL Editor.
+- Uses the existing private meowto-artwork bucket.
+- Voicebank images are stored under the signed-in user's own folder.
+- Choose image files up to 5 MB.

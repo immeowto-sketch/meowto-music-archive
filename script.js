@@ -1,7 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
-  let supabaseClient, currentUser, songs = [], playlists = [], voicebanks = [], authMode = "login", editingSongId = null;
+  let supabaseClient, currentUser, songs = [], playlists = [], voicebanks = [], authMode = "login", editingSongId = null, editingVoicebankId = null;
   const audio = $("#audioPlayer");
   const escapeHtml = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const toast = (msg) => { const el=$("#toast"); el.textContent=msg; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); };
@@ -61,7 +61,7 @@
     await renderSongs("#librarySongs",songs);
     await renderSongs("#favoriteSongs",songs.filter(s=>s.is_favorite));
     $("#songCount").textContent=`${songs.length} songs`;
-    renderPlaylists(); renderVoicebanks(); renderVoicebankChoices();
+    renderPlaylists(); await renderVoicebanks(); renderVoicebankChoices();
   }
   async function playSong(id){
     const s=songs.find(x=>x.id===id);if(!s)return;
@@ -80,7 +80,57 @@
   }
   async function refreshSongViews(){await renderSongs("#librarySongs",songs);await renderSongs("#favoriteSongs",songs.filter(x=>x.is_favorite));await renderSongs("#homeSongs",songs.slice(0,4));$("#songCount").textContent=`${songs.length} songs`;}
   function renderPlaylists(){const el=$("#playlistList");el.innerHTML=playlists.length?playlists.map(p=>`<div class="list-tile"><b>▤ ${escapeHtml(p.name)}</b><small>${escapeHtml(p.theme||"Personal playlist")}</small></div>`).join(""):empty("Bạn chưa tạo playlist nào.");}
-  function renderVoicebanks(){const el=$("#voicebankList");el.innerHTML=voicebanks.length?voicebanks.map(v=>`<div class="list-tile"><b>☁ ${escapeHtml(v.name)}</b><small>Voicebank</small></div>`).join(""):empty("Chưa có voicebank nào trong bộ sưu tập.");}
+  async function renderVoicebanks(){
+    const el=$("#voicebankList");
+    if(!voicebanks.length){el.innerHTML=empty("Chưa có voicebank nào trong bộ sưu tập.");return;}
+    el.innerHTML=voicebanks.map(v=>`<article class="voicebank-card">
+      <div class="voicebank-avatar" data-vb-avatar="${v.id}"><span>☁</span></div>
+      <div class="voicebank-card-info"><b>${escapeHtml(v.name)}</b><small>Voicebank</small>
+        <div class="voicebank-card-actions"><button class="small-btn edit" type="button" data-edit-voicebank="${v.id}">✎ Sửa</button></div>
+      </div>
+    </article>`).join("");
+    for(const v of voicebanks){
+      if(v.avatar_path){
+        const url=await signedUrl("meowto-artwork",v.avatar_path);
+        const avatar=el.querySelector(`[data-vb-avatar="${v.id}"]`);
+        if(url&&avatar)avatar.innerHTML=`<img src="${url}" alt="${escapeHtml(v.name)}">`;
+      }
+    }
+    el.querySelectorAll("[data-edit-voicebank]").forEach(b=>b.addEventListener("click",()=>startEditVoicebank(b.dataset.editVoicebank)));
+  }
+  function resetVoicebankForm(){
+    const form=$("#voicebankForm");form.reset();editingVoicebankId=null;
+    $("#voicebankSubmit").textContent="＋ Add";
+    $("#cancelVoicebankEdit").classList.add("hidden");
+    $("#voicebankPreview").innerHTML="<span>☁</span><small>Ảnh xem trước</small>";
+    $("#voicebankMessage").textContent="Có thể bỏ trống ảnh nếu chưa muốn thêm.";
+  }
+  function startEditVoicebank(id){
+    const v=voicebanks.find(x=>x.id===id);if(!v)return;
+    editingVoicebankId=id;
+    $("#voicebankForm").elements.namedItem("name").value=v.name||"";
+    $("#voicebankAvatar").value="";
+    $("#voicebankSubmit").textContent="Lưu thay đổi ♡";
+    $("#cancelVoicebankEdit").classList.remove("hidden");
+    $("#voicebankMessage").textContent="Chọn ảnh mới nếu muốn thay ảnh hiện tại. Bỏ trống để giữ ảnh cũ.";
+    const preview=$("#voicebankPreview");
+    if(v.avatar_path){
+      signedUrl("meowto-artwork",v.avatar_path).then(url=>{
+        if(url)preview.innerHTML=`<img src="${url}" alt="Ảnh hiện tại"><small>Ảnh hiện tại</small>`;
+        else preview.innerHTML="<span>☁</span><small>Chưa có ảnh xem trước</small>";
+      });
+    }else preview.innerHTML="<span>☁</span><small>Chưa có ảnh</small>";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  async function uploadVoicebankAvatar(file){
+    if(!file||!file.size)return null;
+    if(!file.type.startsWith("image/"))throw new Error("Ảnh profile phải là file hình ảnh.");
+    if(file.size>5*1024*1024)throw new Error("Ảnh quá lớn. Vui lòng chọn ảnh dưới 5 MB.");
+    const path=`${currentUser.id}/voicebanks/${safeName(file)}`;
+    const {error}=await supabaseClient.storage.from("meowto-artwork").upload(path,file,{upsert:false,contentType:file.type});
+    if(error)throw error;
+    return path;
+  }
   function renderVoicebankChoices(){
     const el=$("#voicebankChoices");if(!el)return;
     el.innerHTML=voicebanks.length?voicebanks.map(v=>`<label class="voicebank-option"><input type="checkbox" name="voicebank_ids" value="${v.id}"><span>${escapeHtml(v.name)}</span></label>`).join(""):'<span class="muted">Chưa có voicebank. Thêm ở mục Voicebanks trước nhé.</span>';
@@ -149,7 +199,40 @@
       }catch(err){message($("#uploadMessage"),"Lỗi: "+err.message,true);}finally{btn.disabled=false;}
     });
     $("#playlistForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,name=new FormData(form).get("name").trim();const {error}=await supabaseClient.from("playlists").insert({user_id:currentUser.id,name});if(error){toast(error.message);return;}form.reset();const {data}=await supabaseClient.from("playlists").select("*").order("sort_order");playlists=data||[];renderPlaylists();toast("Đã tạo playlist ♡");});
-    $("#voicebankForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,name=new FormData(form).get("name").trim();const {error}=await supabaseClient.from("voicebanks").insert({user_id:currentUser.id,name});if(error){toast(error.message);return;}form.reset();const {data,error:loadError}=await supabaseClient.from("voicebanks").select("*").order("name");if(loadError){toast(loadError.message);return;}voicebanks=data||[];renderVoicebanks();renderVoicebankChoices();toast("Đã thêm voicebank ♡");});
+    $("#voicebankAvatar").addEventListener("change",e=>{
+      const file=e.target.files?.[0],preview=$("#voicebankPreview");
+      if(!file){preview.innerHTML="<span>☁</span><small>Ảnh xem trước</small>";return;}
+      if(!file.type.startsWith("image/")){toast("Vui lòng chọn file ảnh.");e.target.value="";return;}
+      if(file.size>5*1024*1024){toast("Ảnh tối đa 5 MB nhé.");e.target.value="";return;}
+      const reader=new FileReader();
+      reader.onload=()=>preview.innerHTML=`<img src="${reader.result}" alt="Ảnh xem trước"><small>Ảnh xem trước</small>`;
+      reader.readAsDataURL(file);
+    });
+    $("#cancelVoicebankEdit").addEventListener("click",resetVoicebankForm);
+    $("#voicebankForm").addEventListener("submit",async e=>{
+      e.preventDefault();
+      const form=e.currentTarget,fd=new FormData(form),name=String(fd.get("name")||"").trim();
+      const file=fd.get("avatar"),btn=$("#voicebankSubmit");
+      btn.disabled=true;message($("#voicebankMessage"),editingVoicebankId?"Đang lưu thay đổi...":"Đang thêm voicebank...");
+      try{
+        const avatarPath=await uploadVoicebankAvatar(file);
+        const payload={name};
+        if(avatarPath)payload.avatar_path=avatarPath;
+        let error;
+        if(editingVoicebankId){
+          ({error}=await supabaseClient.from("voicebanks").update(payload).eq("id",editingVoicebankId));
+        }else{
+          payload.user_id=currentUser.id;
+          ({error}=await supabaseClient.from("voicebanks").insert(payload));
+        }
+        if(error)throw error;
+        const {data,error:loadError}=await supabaseClient.from("voicebanks").select("*").order("name");
+        if(loadError)throw loadError;
+        voicebanks=data||[];resetVoicebankForm();await renderVoicebanks();renderVoicebankChoices();
+        toast("Đã lưu voicebank ♡");
+      }catch(err){message($("#voicebankMessage"),"Lỗi: "+err.message,true);}
+      finally{btn.disabled=false;}
+    });
   }
   document.addEventListener("DOMContentLoaded",init);
 })();
