@@ -79,14 +79,15 @@
         <div class="section-head"><div><p class="eyebrow">YOUR CONTROL ROOM</p><h3>Dashboard</h3><p class="muted">Thêm nhạc mới vào kho lưu trữ của bạn.</p></div></div>
         <div class="dashboard-grid">
           <form id="songForm" class="panel form-panel">
-            <h3>✿ Add a new song</h3>
+            <h3 id="songFormTitle">✿ Add a new song</h3>
             <label>Song title *<input name="title" required maxlength="180" placeholder="Tên bài hát"></label>
             <div class="two-col"><label>Producer<input name="producer" placeholder="Producer"></label><label>Genre<input name="genre" placeholder="Genre"></label></div>
             <label>YouTube URL<input name="youtube_url" type="url" placeholder="https://youtube.com/..."></label>
             <label>Description<textarea name="description" rows="3" placeholder="Một chút ghi chú về bài hát..."></textarea></label>
-            <label>Audio file (MP3, WAV, OGG)<input name="audio" type="file" accept="audio/*"></label>
-            <label>Artwork image<input name="artwork" type="file" accept="image/*"></label>
-            <button class="primary full" type="submit">Upload song ♡</button>
+            <fieldset class="voicebank-picker"><legend>Voicebanks used</legend><div id="voicebankChoices" class="voicebank-choices"><span class="muted">Thêm voicebank ở mục Voicebanks trước nhé.</span></div></fieldset>
+            <label>Audio file (MP3, WAV, OGG)<input name="audio" type="file" accept="audio/*"><small class="field-hint">Khi sửa bài, để trống nếu muốn giữ file hiện tại.</small></label>
+            <label>Artwork image<input name="artwork" type="file" accept="image/*"><small class="field-hint">Khi sửa bài, để trống nếu muốn giữ ảnh hiện tại.</small></label>
+            <div class="form-buttons"><button class="primary full" id="songSubmit" type="submit">Upload song ♡</button><button class="small-btn hidden" id="cancelEdit" type="button">Cancel edit</button></div>
             <p id="uploadMessage" class="message" aria-live="polite"></p>
           </form>
           <div class="panel tips-panel"><div class="tip-icon">♫</div><h3>Your archive, your rules.</h3><p>Những bài hát bạn thêm sẽ được lưu trong tài khoản của bạn. File nhạc và ảnh bìa được tải lên Supabase Storage.</p><div class="tip-line">♡ Chỉ tải lên nội dung bạn có quyền lưu trữ và chia sẻ.</div></div>
