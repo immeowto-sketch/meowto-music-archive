@@ -95,15 +95,63 @@
     const nextId=playQueue[queueIndex+1]; await playSong(nextId);
   }
   async function addSongToPlaylist(playlistId,songId){
-    const {error}=await supabaseClient.from("playlist_tracks").upsert({playlist_id:playlistId,song_id:songId},{onConflict:"playlist_id,song_id"});
-    if(error){toast("Could not add song. Run the playlist migration SQL first.");return;}
+    const {data:lastTrack,error:lastError}=await supabaseClient.from("playlist_tracks").select("sort_order").eq("playlist_id",playlistId).order("sort_order",{ascending:false}).limit(1).maybeSingle();
+    if(lastError){toast("Could not read playlist order. Run the playlist reorder migration first.");return;}
+    const nextOrder=(lastTrack?.sort_order??-1)+1;
+    const {error}=await supabaseClient.from("playlist_tracks").upsert({playlist_id:playlistId,song_id:songId,sort_order:nextOrder},{onConflict:"playlist_id,song_id"});
+    if(error){toast("Could not add song: "+error.message);return;}
     toast("Added to playlist ♡");
+  }
+  async function savePlaylistTrackOrder(playlistId,orderedIds){
+    const updates=await Promise.all(orderedIds.map((songId,index)=>supabaseClient.from("playlist_tracks").update({sort_order:index}).eq("playlist_id",playlistId).eq("song_id",songId)));
+    const failed=updates.find(result=>result.error);
+    if(failed){toast("Could not save the new order: "+failed.error.message);await openPlaylist(playlistId);return false;}
+    if(playQueue.length===orderedIds.length&&orderedIds.every(id=>playQueue.includes(id))){
+      playQueue=orderedIds.slice();
+      if(currentSongId)queueIndex=playQueue.indexOf(currentSongId);
+    }
+    toast("Playlist order saved ♡");
+    return true;
+  }
+  function enablePlaylistReordering(container,playlistId){
+    let dragged=null;
+    const cards=[...container.querySelectorAll(".song-card[data-id]")];
+    cards.forEach(card=>{
+      card.draggable=true;
+      card.style.cursor="grab";
+      card.setAttribute("aria-roledescription","Draggable playlist track");
+      card.addEventListener("dragstart",event=>{
+        if(event.target.closest("button,select,input,a")){event.preventDefault();return;}
+        dragged=card;
+        card.style.opacity="0.45";
+        card.style.cursor="grabbing";
+        event.dataTransfer.effectAllowed="move";
+        event.dataTransfer.setData("text/plain",card.dataset.id);
+      });
+      card.addEventListener("dragover",event=>{
+        if(!dragged||dragged===card)return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect="move";
+        const rect=card.getBoundingClientRect();
+        const insertAfter=event.clientY>rect.top+rect.height/2;
+        container.insertBefore(dragged,insertAfter?card.nextSibling:card);
+      });
+      card.addEventListener("drop",event=>event.preventDefault());
+      card.addEventListener("dragend",async()=>{
+        if(!dragged)return;
+        dragged.style.opacity="";
+        dragged.style.cursor="grab";
+        dragged=null;
+        const orderedIds=[...container.querySelectorAll(".song-card[data-id]")].map(item=>item.dataset.id);
+        await savePlaylistTrackOrder(playlistId,orderedIds);
+      });
+    });
   }
   async function openPlaylist(id){
     currentPlaylistId=id;
     const p=playlists.find(x=>x.id===id);if(!p)return;
-    const {data,error}=await supabaseClient.from("playlist_tracks").select("song_id").eq("playlist_id",id).order("created_at");
-    if(error){toast("Could not load playlist tracks. Run the playlist migration SQL.");return;}
+    const {data,error}=await supabaseClient.from("playlist_tracks").select("song_id,sort_order").eq("playlist_id",id).order("sort_order",{ascending:true});
+    if(error){toast("Could not load playlist tracks. Run the playlist reorder migration SQL.");return;}
     const ids=(data||[]).map(x=>x.song_id);
     const list=ids.map(x=>songs.find(s=>s.id===x)).filter(Boolean);
     const el=$("#playlistList");
@@ -113,6 +161,7 @@
     $("#repeatPlaylistBtn").onclick=()=>{repeatPlaylist=!repeatPlaylist;updatePlaylistRepeatButton();};
     $("#deletePlaylistBtn").onclick=()=>confirmDeletePlaylist(id);
     await renderSongs("#playlistTracks",list);
+    enablePlaylistReordering($("#playlistTracks"),id);
   }
 
   function updatePlaylistRepeatButton(){
