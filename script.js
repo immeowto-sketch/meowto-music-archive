@@ -2,6 +2,8 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   let supabaseClient, currentUser, songs = [], playlists = [], voicebanks = [], authMode = "login", editingSongId = null, editingVoicebankId = null;
+  let currentSongId=null, playQueue=[], queueIndex=-1, currentPlaylistId=null, lyricsOriginal="";
+  let repeatCurrent=false, language=localStorage.getItem("meowto-language")||"en";
   const audio = $("#audioPlayer");
   const escapeHtml = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const toast = (msg) => { const el=$("#toast"); el.textContent=msg; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); };
@@ -12,10 +14,11 @@
   function showPage(name) {
     $$(".page").forEach(p=>p.classList.toggle("active",p.id===`page-${name}`));
     $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-    const titles={home:"Welcome home ♡",library:"Music Library",dashboard:"Dashboard",favorites:"Favorites ♡",playlists:"My Playlists",voicebanks:"Voicebanks"};
+    const titles={home:"Welcome home ♡",library:"Music Library",dashboard:"Dashboard",favorites:"Favorites ♡",playlists:"My Playlists",voicebanks:"Voicebanks",language:"Language","song-detail":"Song details"};
     $("#pageHeading").textContent=titles[name]||"Meowto Archive";
     if(name==="library") renderSongs("#librarySongs", songs);
     if(name==="favorites") renderSongs("#favoriteSongs", songs.filter(s=>s.is_favorite));
+    applyLanguage(language);
   }
   function empty(text){return `<div class="empty">${escapeHtml(text)}</div>`;}
   async function signedUrl(bucket,path){
@@ -28,21 +31,25 @@
     return ids.map(id=>voicebanks.find(v=>v.id===id)?.name).filter(Boolean);
   }
   async function renderSongs(target, list){
-    const el=$(target); if(!list.length){el.innerHTML=empty("Chưa có bài hát nào ở đây. Hãy thêm một bài trong Dashboard nhé ♡");return;}
+    const el=$(target); if(!list.length){el.innerHTML=empty("No songs here yet. Add one from the Dashboard ♡");return;}
     el.innerHTML=list.map(s=>{
       const names=voicebankNames(s);
       return `<article class="song-card" data-id="${s.id}">
         <div class="cover" data-cover="${s.id}">♫</div>
         <h4 title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</h4>
         <p>${escapeHtml(s.producer||"Unknown producer")} ${s.genre?`· ${escapeHtml(s.genre)}`:""}</p>
-        <p class="song-voicebanks">${names.length?`☁ ${names.map(escapeHtml).join(" · ")}`:"☁ Chưa gắn voicebank"}</p>
-        <div class="card-actions"><button class="small-btn play" data-play="${s.id}">▶ Play</button><button class="small-btn" data-fav="${s.id}">${s.is_favorite?"♥":"♡"}</button><button class="small-btn edit" data-edit="${s.id}">✎ Sửa</button></div>
+        <p class="song-voicebanks">${names.length?`☁ ${names.map(escapeHtml).join(" · ")}`:"☁ No voicebank linked"}</p>
+        <div class="card-actions"><button class="small-btn play" data-play="${s.id}">▶ Play</button><button class="small-btn" data-fav="${s.id}">${s.is_favorite?"♥":"♡"}</button><button class="small-btn edit" data-edit="${s.id}">✎ Edit</button><button class="small-btn more" data-detail="${s.id}" aria-label="Song details">...</button></div>
+        <div class="add-playlist-row"><select data-add-playlist="${s.id}" aria-label="Add to playlist"><option value="">＋ Add to playlist</option>${playlists.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")}</select></div>
       </article>`;
     }).join("");
     for(const s of list){ if(s.artwork_path){const url=await signedUrl("meowto-artwork",s.artwork_path);const cover=el.querySelector(`[data-cover="${s.id}"]`);if(url&&cover)cover.innerHTML=`<img src="${url}" alt="">`;}}
-    el.querySelectorAll("[data-play]").forEach(b=>b.addEventListener("click",()=>playSong(b.dataset.play)));
+    el.querySelectorAll("[data-play]").forEach(b=>b.addEventListener("click",()=>playSong(b.dataset.play,list.map(x=>x.id))));
     el.querySelectorAll("[data-fav]").forEach(b=>b.addEventListener("click",()=>toggleFavorite(b.dataset.fav)));
     el.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
+    el.querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>openSongDetail(b.dataset.detail)));
+    el.querySelectorAll("[data-add-playlist]").forEach(sel=>sel.addEventListener("change",()=>{if(sel.value)addSongToPlaylist(sel.value,sel.dataset.addPlaylist);sel.value="";}));
+    applyLanguage(language);
   }
   async function loadAll(){
     const [sr,pr,vr,rel]=await Promise.all([
@@ -51,7 +58,7 @@
       supabaseClient.from("voicebanks").select("*").order("name"),
       supabaseClient.from("song_voicebanks").select("song_id,voicebank_id")
     ]);
-    if(sr.error) toast("Không tải được bài hát: "+sr.error.message); else songs=sr.data||[];
+    if(sr.error) toast("Could not load songs: "+sr.error.message); else songs=sr.data||[];
     if(pr.error) console.warn("Playlists:",pr.error); else playlists=pr.data||[];
     if(vr.error){console.warn("Voicebanks:",vr.error);voicebanks=[];} else voicebanks=vr.data||[];
     if(rel.error) console.warn("Song voicebanks:",rel.error);
@@ -63,30 +70,91 @@
     $("#songCount").textContent=`${songs.length} songs`;
     renderPlaylists(); await renderVoicebanks(); renderVoicebankChoices();
   }
-  async function playSong(id){
-    const s=songs.find(x=>x.id===id);if(!s)return;
-    if(!s.audio_path){toast("Bài này chưa có file audio.");return;}
-    const url=await signedUrl("meowto-audio",s.audio_path);if(!url){toast("Không mở được file nhạc.");return;}
-    audio.src=url;audio.play().catch(()=>toast("Trình duyệt chưa cho phép phát tự động."));
+  async function playSong(id, queue=null){
+    if(queue){playQueue=queue.slice();queueIndex=playQueue.findIndex(x=>x===id);}
+    else if(!playQueue.includes(id)){playQueue=[...songs.map(x=>x.id)];queueIndex=playQueue.indexOf(id);}
+    else queueIndex=playQueue.indexOf(id);
+    const s=songs.find(x=>x.id===id);if(!s)return; currentSongId=id;
+    if(!s.audio_path){toast("This song has no audio file yet.");return;}
+    const url=await signedUrl("meowto-audio",s.audio_path);if(!url){toast("Could not load audio file.");return;}
+    audio.src=url;audio.play().catch(()=>toast("Your browser blocked playback. Press play to start."));
     const names=voicebankNames(s);
     $("#playerTitle").textContent=s.title;$("#playerProducer").textContent=[s.producer||"Unknown producer",names.join(" · ")].filter(Boolean).join(" • ");
     const cover=await signedUrl("meowto-artwork",s.artwork_path);$("#playerCover").innerHTML=cover?`<img src="${cover}" style="width:100%;height:100%;object-fit:cover;border-radius:11px">`:"♫";
   }
-  async function toggleFavorite(id){
-    const s=songs.find(x=>x.id===id);if(!s)return;
-    const {error}=await supabaseClient.from("songs").update({is_favorite:!s.is_favorite}).eq("id",id);
-    if(error){toast("Không cập nhật được: "+error.message);return;}
-    s.is_favorite=!s.is_favorite;await refreshSongViews();
+
+  async function nextInQueue(){
+    if(repeatCurrent && currentSongId){audio.currentTime=0;audio.play().catch(()=>{});return;}
+    if(!playQueue.length || queueIndex<0 || queueIndex>=playQueue.length-1)return;
+    const nextId=playQueue[queueIndex+1]; await playSong(nextId);
   }
-  async function refreshSongViews(){await renderSongs("#librarySongs",songs);await renderSongs("#favoriteSongs",songs.filter(x=>x.is_favorite));await renderSongs("#homeSongs",songs.slice(0,4));$("#songCount").textContent=`${songs.length} songs`;}
-  function renderPlaylists(){const el=$("#playlistList");el.innerHTML=playlists.length?playlists.map(p=>`<div class="list-tile"><b>▤ ${escapeHtml(p.name)}</b><small>${escapeHtml(p.theme||"Personal playlist")}</small></div>`).join(""):empty("Bạn chưa tạo playlist nào.");}
+  async function addSongToPlaylist(playlistId,songId){
+    const {error}=await supabaseClient.from("playlist_tracks").upsert({playlist_id:playlistId,song_id:songId},{onConflict:"playlist_id,song_id"});
+    if(error){toast("Could not add song. Run the playlist migration SQL first.");return;}
+    toast("Added to playlist ♡");
+  }
+  async function openPlaylist(id){
+    currentPlaylistId=id;
+    const p=playlists.find(x=>x.id===id);if(!p)return;
+    const {data,error}=await supabaseClient.from("playlist_tracks").select("song_id").eq("playlist_id",id).order("created_at");
+    if(error){toast("Could not load playlist tracks. Run the playlist migration SQL.");return;}
+    const ids=(data||[]).map(x=>x.song_id);
+    const list=ids.map(x=>songs.find(s=>s.id===x)).filter(Boolean);
+    const el=$("#playlistList");
+    el.innerHTML=`<div class="playlist-detail-head"><button id="backToPlaylists" class="text-btn">← All playlists</button><h3>${escapeHtml(p.name)}</h3><button id="playPlaylist" class="primary">▶ Play playlist</button></div><div id="playlistTracks" class="song-grid"></div>`;
+    $("#backToPlaylists").onclick=renderPlaylists;
+    $("#playPlaylist").onclick=()=>{if(list.length)playSong(list[0].id,list.map(x=>x.id));};
+    await renderSongs("#playlistTracks",list);
+  }
+
+  async function toggleFavorite(id){
+    const song=songs.find(x=>x.id===id);if(!song)return;
+    const {error}=await supabaseClient.from("songs").update({is_favorite:!song.is_favorite}).eq("id",id);
+    if(error){toast("Could not update favorite: "+error.message);return;}
+    song.is_favorite=!song.is_favorite;await refreshSongViews();
+  }
+  async function refreshSongViews(){
+    await renderSongs("#librarySongs",songs);await renderSongs("#favoriteSongs",songs.filter(x=>x.is_favorite));await renderSongs("#homeSongs",songs.slice(0,4));$("#songCount").textContent=`${songs.length} songs`;
+  }
+  function renderPlaylists(){
+    const el=$("#playlistList");
+    el.innerHTML=playlists.length?playlists.map(p=>`<button class="list-tile playlist-tile" data-open-playlist="${p.id}"><b>▤ ${escapeHtml(p.name)}</b><small>Open playlist →</small></button>`).join(""):empty("No playlists yet. Create one to get started.");
+    el.querySelectorAll("[data-open-playlist]").forEach(b=>b.addEventListener("click",()=>openPlaylist(b.dataset.openPlaylist)));
+    applyLanguage(language);
+  }
+  async function openSongDetail(id){
+    const song=songs.find(x=>x.id===id);if(!song)return;currentSongId=id;
+    $("#detailTitle").textContent=song.title;$("#detailProducer").textContent=[song.producer||"Unknown producer",song.genre].filter(Boolean).join(" · ");
+    $("#watchYoutube").href=song.youtube_url||"#";$("#watchYoutube").style.pointerEvents=song.youtube_url?"auto":"none";$("#watchYoutube").style.opacity=song.youtube_url?"1":".45";
+    const art=await signedUrl("meowto-artwork",song.artwork_path);
+    $("#detailArtwork").innerHTML=art?`<img src="${art}" alt="${escapeHtml(song.title)} artwork">`:"♫";
+    $("#detailPlay").onclick=()=>playSong(id);
+    $("#lyricsText").value=song.lyrics||"";lyricsOriginal=song.lyrics||"";
+    $("#lyricsText").readOnly=true;$("#lyricsActions").classList.add("hidden");$("#editLyrics").classList.remove("hidden");$("#lyricsMessage").textContent="";
+    showPage("song-detail");
+  }
+  async function saveLyrics(){
+    const lyrics=$("#lyricsText").value;
+    const {error}=await supabaseClient.from("songs").update({lyrics}).eq("id",currentSongId);
+    if(error){toast("Could not save lyrics. Run add-playlist-lyrics.sql first.");return;}
+    const song=songs.find(x=>x.id===currentSongId);if(song)song.lyrics=lyrics;
+    lyricsOriginal=lyrics;$("#lyricsText").readOnly=true;$("#lyricsActions").classList.add("hidden");$("#editLyrics").classList.remove("hidden");toast("Lyrics saved ♡");
+  }
+  const translations={vi:{"A tiny home for big sounds":"Ngôi nhà nhỏ cho âm thanh lớn","Keep the melodies you love in one place ♡":"Lưu giữ những giai điệu bạn yêu thích ♡","Create account":"Tạo tài khoản","Email":"Email","Password":"Mật khẩu","Public sign-up • Each account has its own library":"Đăng ký công khai • Mỗi tài khoản có thư viện riêng","MENU":"DANH MỤC","YOUR SPACE":"KHÔNG GIAN CỦA BẠN","Your account":"Tài khoản của bạn","Music collector":"Người sưu tầm nhạc","YOUR PERSONAL MUSIC UNIVERSE":"VŨ TRỤ ÂM NHẠC CỦA BẠN","Signed in":"Đã đăng nhập","✧ welcome to your archive":"✧ chào mừng đến với kho nhạc","Every song has":"Mỗi bài hát đều có","a little":"một chút","story.":"câu chuyện.","Bring all your favorite melodies together in one lovely place.":"Gom mọi giai điệu yêu thích vào một nơi thật xinh.","A LITTLE COLLECTION":"MỘT BỘ SƯU TẬP NHỎ","YOUR SOUND SHELF":"KỆ ÂM NHẠC CỦA BẠN","＋ Add a song":"＋ Thêm bài hát","YOUR CONTROL ROOM":"PHÒNG ĐIỀU KHIỂN","Add new music to your archive.":"Thêm nhạc mới vào kho lưu trữ.","✿ Add a new song":"✿ Thêm bài hát mới","Song title *":"Tên bài hát *","Producer":"Nhà sản xuất","Genre":"Thể loại","YouTube URL":"Đường dẫn YouTube","Description":"Mô tả","Voicebanks used":"Voicebank được sử dụng","Add voicebanks in the Voicebanks section first.":"Hãy thêm voicebank trong mục Voicebanks trước nhé.","Audio file (MP3, WAV, OGG)":"Tệp âm thanh (MP3, WAV, OGG)","Leave empty to keep the current file when editing.":"Để trống nếu muốn giữ tệp hiện tại khi chỉnh sửa.","Artwork image":"Ảnh bìa","Leave empty to keep the current artwork when editing.":"Để trống nếu muốn giữ ảnh bìa hiện tại khi chỉnh sửa.","Upload song ♡":"Tải bài hát lên ♡","Cancel edit":"Hủy chỉnh sửa","Your archive, your rules.":"Kho nhạc của bạn, quy tắc của bạn.","Songs you add are saved to your account. Audio and artwork files are uploaded to Supabase Storage.":"Bài hát bạn thêm sẽ được lưu trong tài khoản. Tệp nhạc và ảnh bìa được tải lên Supabase Storage.","♡ Only upload content you have permission to store and share.":"♡ Chỉ tải lên nội dung bạn có quyền lưu trữ và chia sẻ.","THE ONES YOU LOVE":"NHỮNG BÀI HÁT BẠN YÊU","CURATED BY YOU":"ĐƯỢC BẠN TUYỂN CHỌN","＋ Create":"＋ Tạo","← Back":"← Quay lại","SONG DETAILS":"CHI TIẾT BÀI HÁT","Song title":"Tên bài hát","▶ Play":"▶ Phát","▶ Watch on YouTube":"▶ Xem trên YouTube","SING ALONG":"HÁT CÙNG","PREFERENCES":"TÙY CHỈNH","Choose your preferred website language.":"Chọn ngôn ngữ bạn muốn sử dụng trên website.","The entire interface will use your selected language.":"Toàn bộ giao diện sẽ sử dụng ngôn ngữ bạn chọn.","VOICE COLLECTION":"BỘ SƯU TẬP GIỌNG HÁT","Profile image":"Ảnh hồ sơ","＋ Add":"＋ Thêm","Image preview":"Ảnh xem trước","You can leave the image empty for now.":"Bạn có thể để trống ảnh lúc này.","made with ♡":"được tạo bằng ♡","Nothing playing yet":"Chưa phát bài nào","Choose a song to begin":"Chọn một bài hát để bắt đầu","Home":"Trang chủ","Music Library":"Thư viện nhạc","Dashboard":"Bảng điều khiển","Favorites ♡":"Yêu thích ♡","My Playlists":"Playlist của tôi","Voicebanks":"Voicebank","Language":"Ngôn ngữ","Log out":"Đăng xuất","Music collector":"Người sưu tầm nhạc","Recently added":"Mới thêm gần đây","View all →":"Xem tất cả →","Explore library":"Khám phá thư viện","All the songs in your collection.":"Tất cả bài hát trong bộ sưu tập của bạn.","Add new music to your archive.":"Thêm nhạc mới vào kho lưu trữ.","Song title *":"Tên bài hát *","Producer":"Nhà sản xuất","Genre":"Thể loại","YouTube URL":"Đường dẫn YouTube","Description":"Mô tả","Voicebanks used":"Voicebank được sử dụng","Audio file (MP3, WAV, OGG)":"Tệp âm thanh (MP3, WAV, OGG)","Artwork image":"Ảnh bìa","Upload song ♡":"Tải bài hát lên ♡","Your archive, your rules.":"Kho nhạc của bạn, quy tắc của bạn.","Lyrics":"Lời bài hát","Edit lyrics":"Sửa lời bài hát","Save lyrics":"Lưu lời bài hát","Cancel":"Hủy","Watch on YouTube":"Xem trên YouTube","Add to playlist":"Thêm vào playlist","＋ Add to playlist":"＋ Thêm vào playlist","Nothing playing yet":"Chưa phát bài nào","Choose a song to begin":"Chọn bài hát để bắt đầu","No playlists yet. Create one to get started.":"Chưa có playlist. Hãy tạo playlist đầu tiên nhé.","Open playlist →":"Mở playlist →","▶ Play playlist":"▶ Phát playlist","Choose your preferred website language.":"Chọn ngôn ngữ bạn muốn sử dụng trên website.","The entire interface will use your selected language.":"Toàn bộ giao diện sẽ sử dụng ngôn ngữ bạn chọn."},en:{}};
+  function applyLanguage(lang){
+    language=lang;localStorage.setItem("meowto-language",lang);document.documentElement.lang=lang;
+    const dict=translations[lang]||{}, reverse=Object.fromEntries(Object.entries(translations.vi).map(([en,vi])=>[vi,en]));
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+    while(node=walker.nextNode()){const key=node.nodeValue.trim(),replacement=lang==="vi"?dict[key]:reverse[key];if(replacement)node.nodeValue=node.nodeValue.replace(key,replacement);}
+    $$(".language-choice").forEach(b=>b.classList.toggle("selected",b.dataset.language===lang));
+  }
   async function renderVoicebanks(){
     const el=$("#voicebankList");
-    if(!voicebanks.length){el.innerHTML=empty("Chưa có voicebank nào trong bộ sưu tập.");return;}
+    if(!voicebanks.length){el.innerHTML=empty("No voicebanks in your collection yet.");return;}
     el.innerHTML=voicebanks.map(v=>`<article class="voicebank-card">
       <div class="voicebank-avatar" data-vb-avatar="${v.id}"><span>☁</span></div>
       <div class="voicebank-card-info"><b>${escapeHtml(v.name)}</b><small>Voicebank</small>
-        <div class="voicebank-card-actions"><button class="small-btn edit" type="button" data-edit-voicebank="${v.id}">✎ Sửa</button></div>
+        <div class="voicebank-card-actions"><button class="small-btn edit" type="button" data-edit-voicebank="${v.id}">✎ Edit</button></div>
       </div>
     </article>`).join("");
     for(const v of voicebanks){
@@ -102,30 +170,30 @@
     const form=$("#voicebankForm");form.reset();editingVoicebankId=null;
     $("#voicebankSubmit").textContent="＋ Add";
     $("#cancelVoicebankEdit").classList.add("hidden");
-    $("#voicebankPreview").innerHTML="<span>☁</span><small>Ảnh xem trước</small>";
-    $("#voicebankMessage").textContent="Có thể bỏ trống ảnh nếu chưa muốn thêm.";
+    $("#voicebankPreview").innerHTML="<span>☁</span><small>Image preview</small>";
+    $("#voicebankMessage").textContent="You can leave the image empty for now.";
   }
   function startEditVoicebank(id){
     const v=voicebanks.find(x=>x.id===id);if(!v)return;
     editingVoicebankId=id;
     $("#voicebankForm").elements.namedItem("name").value=v.name||"";
     $("#voicebankAvatar").value="";
-    $("#voicebankSubmit").textContent="Lưu thay đổi ♡";
+    $("#voicebankSubmit").textContent="Save changes ♡";
     $("#cancelVoicebankEdit").classList.remove("hidden");
-    $("#voicebankMessage").textContent="Chọn ảnh mới nếu muốn thay ảnh hiện tại. Bỏ trống để giữ ảnh cũ.";
+    $("#voicebankMessage").textContent="Choose a new image to replace the current one. Leave empty to keep it.";
     const preview=$("#voicebankPreview");
     if(v.avatar_path){
       signedUrl("meowto-artwork",v.avatar_path).then(url=>{
-        if(url)preview.innerHTML=`<img src="${url}" alt="Ảnh hiện tại"><small>Ảnh hiện tại</small>`;
-        else preview.innerHTML="<span>☁</span><small>Chưa có ảnh xem trước</small>";
+        if(url)preview.innerHTML=`<img src="${url}" alt="Current image"><small>Current image</small>`;
+        else preview.innerHTML="<span>☁</span><small>No preview available</small>";
       });
-    }else preview.innerHTML="<span>☁</span><small>Chưa có ảnh</small>";
+    }else preview.innerHTML="<span>☁</span><small>No image</small>";
     window.scrollTo({top:0,behavior:"smooth"});
   }
   async function uploadVoicebankAvatar(file){
     if(!file||!file.size)return null;
-    if(!file.type.startsWith("image/"))throw new Error("Ảnh profile phải là file hình ảnh.");
-    if(file.size>5*1024*1024)throw new Error("Ảnh quá lớn. Vui lòng chọn ảnh dưới 5 MB.");
+    if(!file.type.startsWith("image/"))throw new Error("Profile image must be an image file.");
+    if(file.size>5*1024*1024)throw new Error("Image is too large. Please choose an image under 5 MB.");
     const path=`${currentUser.id}/voicebanks/${safeName(file)}`;
     const {error}=await supabaseClient.storage.from("meowto-artwork").upload(path,file,{upsert:false,contentType:file.type});
     if(error)throw error;
@@ -133,7 +201,7 @@
   }
   function renderVoicebankChoices(){
     const el=$("#voicebankChoices");if(!el)return;
-    el.innerHTML=voicebanks.length?voicebanks.map(v=>`<label class="voicebank-option"><input type="checkbox" name="voicebank_ids" value="${v.id}"><span>${escapeHtml(v.name)}</span></label>`).join(""):'<span class="muted">Chưa có voicebank. Thêm ở mục Voicebanks trước nhé.</span>';
+    el.innerHTML=voicebanks.length?voicebanks.map(v=>`<label class="voicebank-option"><input type="checkbox" name="voicebank_ids" value="${v.id}"><span>${escapeHtml(v.name)}</span></label>`).join(""):'<span class="muted">No voicebanks yet. Add one in the Voicebanks section first.</span>';
   }
   function selectedVoicebankIds(){return $$("#voicebankChoices input:checked").map(x=>x.value);}
   async function saveSongVoicebanks(songId, ids){
@@ -158,7 +226,7 @@
     for(const key of ["title","producer","genre","youtube_url","description"]){const field=form.elements.namedItem(key);if(field)field.value=s[key]||"";}
     $$("#voicebankChoices input").forEach(x=>x.checked=(s.voicebank_ids||[]).includes(x.value));
     $("#songFormTitle").textContent="✎ Edit song";$("#songSubmit").textContent="Save changes ♡";$("#cancelEdit").classList.remove("hidden");
-    showPage("dashboard");window.scrollTo({top:0,behavior:"smooth"});message($("#uploadMessage"),"Đang chỉnh sửa bài hát. Bỏ trống file nếu muốn giữ file cũ.");
+    showPage("dashboard");window.scrollTo({top:0,behavior:"smooth"});message($("#uploadMessage"),"Editing song. Leave files empty to keep the current ones.");
   }
   async function enterApp(user){
     currentUser=user;$("#authView").classList.add("hidden");$("#appView").classList.remove("hidden");
@@ -166,15 +234,15 @@
     await loadAll();showPage("home");
   }
   function init(){
-    if(!window.supabase||!window.MEOWTO_SUPABASE_URL||!window.MEOWTO_SUPABASE_KEY){$("#authMessage").textContent="Thiếu cấu hình Supabase trong config.js.";return;}
+    if(!window.supabase||!window.MEOWTO_SUPABASE_URL||!window.MEOWTO_SUPABASE_KEY){$("#authMessage").textContent="Supabase configuration is missing in config.js.";return;}
     supabaseClient=window.supabase.createClient(window.MEOWTO_SUPABASE_URL,window.MEOWTO_SUPABASE_KEY);
-    $$('[data-auth-mode]').forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;$$('[data-auth-mode]').forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=authMode==="login"?"Đăng nhập":"Tạo tài khoản";$("#authPassword").autocomplete=authMode==="login"?"current-password":"new-password";$("#authMessage").textContent="";}));
+    $$('[data-auth-mode]').forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;$$('[data-auth-mode]').forEach(x=>x.classList.toggle("active",x===b));$("#authSubmit").textContent=authMode==="login"?"Sign in":"Create account";$("#authPassword").autocomplete=authMode==="login"?"current-password":"new-password";$("#authMessage").textContent="";}));
     $("#authForm").addEventListener("submit",async e=>{
-      e.preventDefault();const email=$("#authEmail").value.trim(),password=$("#authPassword").value;const btn=$("#authSubmit");btn.disabled=true;btn.textContent="Đang xử lý...";
+      e.preventDefault();const email=$("#authEmail").value.trim(),password=$("#authPassword").value;const btn=$("#authSubmit");btn.disabled=true;btn.textContent="Working...";
       const result=authMode==="login"?await supabaseClient.auth.signInWithPassword({email,password}):await supabaseClient.auth.signUp({email,password});
-      btn.disabled=false;btn.textContent=authMode==="login"?"Đăng nhập":"Tạo tài khoản";
+      btn.disabled=false;btn.textContent=authMode==="login"?"Sign in":"Create account";
       if(result.error){message($("#authMessage"),result.error.message,true);return;}
-      if(authMode==="signup"&&!result.data.session){message($("#authMessage"),"Đăng ký thành công! Hãy kiểm tra email để xác nhận tài khoản.");return;}
+      if(authMode==="signup"&&!result.data.session){message($("#authMessage"),"Account created! Check your email to confirm your address.");return;}
       if(result.data.user)await enterApp(result.data.user);
     });
     supabaseClient.auth.onAuthStateChange(async(_event,session)=>{if(session?.user&&!currentUser)await enterApp(session.user);if(!session){currentUser=null;$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden");}});
@@ -182,10 +250,18 @@
     $$(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
     $$('[data-go]').forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
     $("#logoutBtn").addEventListener("click",()=>supabaseClient.auth.signOut());
+    audio.addEventListener("ended",nextInQueue);
+    $("#repeatBtn").addEventListener("click",()=>{repeatCurrent=!repeatCurrent;$("#repeatBtn").classList.toggle("active",repeatCurrent);$("#repeatBtn").setAttribute("aria-pressed",String(repeatCurrent));$("#repeatBtn").title=repeatCurrent?"Repeat is on":"Repeat this song";});
+    $("#backFromSong").addEventListener("click",()=>showPage("library"));
+    $("#editLyrics").addEventListener("click",()=>{$("#lyricsText").readOnly=false;$("#lyricsActions").classList.remove("hidden");$("#editLyrics").classList.add("hidden");$("#lyricsText").focus();});
+    $("#saveLyrics").addEventListener("click",saveLyrics);
+    $("#cancelLyrics").addEventListener("click",()=>{$("#lyricsText").value=lyricsOriginal;$("#lyricsText").readOnly=true;$("#lyricsActions").classList.add("hidden");$("#editLyrics").classList.remove("hidden");});
+    $$(".language-choice").forEach(b=>b.addEventListener("click",()=>applyLanguage(b.dataset.language)));
+    applyLanguage(language);
     $("#searchInput").addEventListener("input",e=>{const q=e.target.value.toLowerCase();renderSongs("#librarySongs",songs.filter(s=>[s.title,s.producer,s.genre,...voicebankNames(s)].some(v=>(v||"").toLowerCase().includes(q))));});
     $("#cancelEdit").addEventListener("click",resetSongForm);
     $("#songForm").addEventListener("submit",async e=>{
-      e.preventDefault();const form=e.currentTarget,fd=new FormData(form),btn=$("#songSubmit"),wasEditing=!!editingSongId;btn.disabled=true;message($("#uploadMessage"),wasEditing?"Đang lưu thay đổi...":"Đang tải lên...");
+      e.preventDefault();const form=e.currentTarget,fd=new FormData(form),btn=$("#songSubmit"),wasEditing=!!editingSongId;btn.disabled=true;message($("#uploadMessage"),wasEditing?"Saving changes...":"Uploading...");
       try{
         const audioPath=await uploadFile("meowto-audio",fd.get("audio"));
         const artworkPath=await uploadFile("meowto-artwork",fd.get("artwork"));
@@ -195,17 +271,17 @@
         if(editingSongId){const {error}=await supabaseClient.from("songs").update(payload).eq("id",editingSongId);if(error)throw error;}
         else{payload.user_id=currentUser.id;const {data,error}=await supabaseClient.from("songs").insert(payload).select("id").single();if(error)throw error;songId=data.id;}
         await saveSongVoicebanks(songId,selectedVoicebankIds());
-        await loadAll();resetSongForm();showPage("library");toast(wasEditing?"Đã cập nhật bài hát ♡":"Đã thêm bài hát ♡");
-      }catch(err){message($("#uploadMessage"),"Lỗi: "+err.message,true);}finally{btn.disabled=false;}
+        await loadAll();resetSongForm();showPage("library");toast(wasEditing?"Song updated ♡":"Song added ♡");
+      }catch(err){message($("#uploadMessage"),"Error: "+err.message,true);}finally{btn.disabled=false;}
     });
-    $("#playlistForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,name=new FormData(form).get("name").trim();const {error}=await supabaseClient.from("playlists").insert({user_id:currentUser.id,name});if(error){toast(error.message);return;}form.reset();const {data}=await supabaseClient.from("playlists").select("*").order("sort_order");playlists=data||[];renderPlaylists();toast("Đã tạo playlist ♡");});
+    $("#playlistForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,name=new FormData(form).get("name").trim();const {error}=await supabaseClient.from("playlists").insert({user_id:currentUser.id,name});if(error){toast(error.message);return;}form.reset();const {data}=await supabaseClient.from("playlists").select("*").order("sort_order");playlists=data||[];renderPlaylists();toast("Playlist created ♡");});
     $("#voicebankAvatar").addEventListener("change",e=>{
       const file=e.target.files?.[0],preview=$("#voicebankPreview");
-      if(!file){preview.innerHTML="<span>☁</span><small>Ảnh xem trước</small>";return;}
-      if(!file.type.startsWith("image/")){toast("Vui lòng chọn file ảnh.");e.target.value="";return;}
-      if(file.size>5*1024*1024){toast("Ảnh tối đa 5 MB nhé.");e.target.value="";return;}
+      if(!file){preview.innerHTML="<span>☁</span><small>Image preview</small>";return;}
+      if(!file.type.startsWith("image/")){toast("Please choose an image file.");e.target.value="";return;}
+      if(file.size>5*1024*1024){toast("Images must be 5 MB or smaller.");e.target.value="";return;}
       const reader=new FileReader();
-      reader.onload=()=>preview.innerHTML=`<img src="${reader.result}" alt="Ảnh xem trước"><small>Ảnh xem trước</small>`;
+      reader.onload=()=>preview.innerHTML=`<img src="${reader.result}" alt="Image preview"><small>Image preview</small>`;
       reader.readAsDataURL(file);
     });
     $("#cancelVoicebankEdit").addEventListener("click",resetVoicebankForm);
@@ -213,7 +289,7 @@
       e.preventDefault();
       const form=e.currentTarget,fd=new FormData(form),name=String(fd.get("name")||"").trim();
       const file=fd.get("avatar"),btn=$("#voicebankSubmit");
-      btn.disabled=true;message($("#voicebankMessage"),editingVoicebankId?"Đang lưu thay đổi...":"Đang thêm voicebank...");
+      btn.disabled=true;message($("#voicebankMessage"),editingVoicebankId?"Saving changes...":"Adding voicebank...");
       try{
         const avatarPath=await uploadVoicebankAvatar(file);
         const payload={name};
@@ -229,8 +305,8 @@
         const {data,error:loadError}=await supabaseClient.from("voicebanks").select("*").order("name");
         if(loadError)throw loadError;
         voicebanks=data||[];resetVoicebankForm();await renderVoicebanks();renderVoicebankChoices();
-        toast("Đã lưu voicebank ♡");
-      }catch(err){message($("#voicebankMessage"),"Lỗi: "+err.message,true);}
+        toast("Voicebank saved ♡");
+      }catch(err){message($("#voicebankMessage"),"Error: "+err.message,true);}
       finally{btn.disabled=false;}
     });
   }

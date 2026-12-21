@@ -30,3 +30,16 @@
 .voicebank-card-info>b{display:block;overflow-wrap:anywhere}
 .voicebank-card-info>small{display:block;color:var(--muted);margin-top:4px}
 .voicebank-card-actions{margin-top:9px}
+
+/* Player repeat, song detail, playlist and language controls */
+.repeat-btn{flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:#fff1f6;color:#bd83a0;font-size:22px;font-weight:900}
+.repeat-btn.active{background:#dff4ec;color:#4e9b80;box-shadow:0 0 0 3px #dff4ec}
+.card-actions .more{background:#f5f1f7;color:#817287;font-weight:900;letter-spacing:2px}
+.add-playlist-row{margin-top:7px}.add-playlist-row select{width:100%;margin:0;border:1px solid var(--line);border-radius:9px;padding:7px;background:#fffafd;color:#927f90;font-size:11px}
+.song-detail{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:28px;align-items:center;margin:18px 0 22px}
+.detail-artwork{aspect-ratio:1;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#ffe0ed,#dff4ec);display:grid;place-items:center;color:#d17d9f;font-size:70px}
+.detail-artwork img{width:100%;height:100%;object-fit:cover}.detail-info h1{font-size:34px;margin:8px 0}.detail-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.lyrics-panel textarea{font-family:inherit;line-height:1.7;white-space:pre-wrap}.lyrics-panel textarea[readonly]{background:#fff;border-color:transparent;box-shadow:none;padding-left:0;resize:vertical}
+.language-panel{max-width:600px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.language-panel p{width:100%;margin-bottom:0}.language-choice{padding:13px 18px;border-radius:13px;background:#fff3f7;color:#9e7188;font-weight:900;border:1px solid var(--line)}.language-choice.selected{background:#dff4ec;color:#4f987f;border-color:#c4e9dc}
+.playlist-tile{text-align:left;cursor:pointer;color:var(--ink);font:inherit}.playlist-tile:hover{border-color:#e9b4cb;transform:translateY(-1px)}.playlist-detail-head{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}.playlist-detail-head h3{margin:0;flex:1}
+@media(max-width:620px){.song-detail{grid-template-columns:1fr;gap:16px}.detail-artwork{max-width:280px;margin:auto}.detail-info h1{font-size:26px}.repeat-btn{width:32px;flex-basis:32px;height:32px}.player-center{width:50%}}

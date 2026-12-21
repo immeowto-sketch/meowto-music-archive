@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,18 +18,18 @@
       <div class="logo-mark">♫</div>
       <p class="eyebrow">A tiny home for big sounds</p>
       <h1>Meowto <span>Music Archive</span></h1>
-      <p class="muted">Lưu trữ những giai điệu bạn yêu thích ♡</p>
+      <p class="muted">Keep the melodies you love in one place ♡</p>
       <div class="auth-tabs">
-        <button class="active" data-auth-mode="login">Đăng nhập</button>
-        <button data-auth-mode="signup">Đăng ký</button>
+        <button class="active" data-auth-mode="login">Sign in</button>
+        <button data-auth-mode="signup">Create account</button>
       </div>
       <form id="authForm">
         <label>Email<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-        <label>Mật khẩu<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Ít nhất 6 ký tự"></label>
-        <button class="primary full" id="authSubmit">Đăng nhập</button>
+        <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
+        <button class="primary full" id="authSubmit">Sign in</button>
       </form>
       <p id="authMessage" class="message" aria-live="polite"></p>
-      <p class="tiny muted">Đăng ký công khai • Mỗi tài khoản có thư viện riêng</p>
+      <p class="tiny muted">Public sign-up • Each account has its own library</p>
     </section>
   </div>
 
@@ -47,22 +47,23 @@
         <button class="nav-item" data-page="favorites"><span>♡</span> Favorites</button>
         <button class="nav-item" data-page="playlists"><span>▤</span> My Playlists</button>
         <button class="nav-item" data-page="voicebanks"><span>☁</span> Voicebanks</button>
+        <button class="nav-item" data-page="language"><span>🌐</span> Language</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="user-chip"><div class="avatar">猫</div><div class="user-meta"><b id="userEmail">Your account</b><small>Music collector</small></div></div>
-        <button id="logoutBtn" class="logout">↪ Đăng xuất</button>
+        <button id="logoutBtn" class="logout">↪ Log out</button>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div><p class="eyebrow">YOUR PERSONAL MUSIC UNIVERSE</p><h2 id="pageHeading">Welcome home ♡</h2></div>
-        <div class="top-actions"><span class="status-dot"></span><span id="topEmail">Đã đăng nhập</span></div>
+        <div class="top-actions"><span class="status-dot"></span><span id="topEmail">Signed in</span></div>
       </header>
 
       <section id="page-home" class="page active">
         <div class="hero">
-          <div class="hero-copy"><span class="pill">✧ welcome to your archive</span><h1>Every song has<br>a little <em>story.</em></h1><p>Gom những giai điệu yêu thích vào một nơi thật xinh.</p><button class="primary" data-go="library">Khám phá thư viện <span>→</span></button></div>
+          <div class="hero-copy"><span class="pill">✧ welcome to your archive</span><h1>Every song has<br>a little <em>story.</em></h1><p>Bring all your favorite melodies together in one lovely place.</p><button class="primary" data-go="library">Explore library <span>→</span></button></div>
           <div class="hero-art"><div class="disc">♫</div><span class="spark s1">✦</span><span class="spark s2">♡</span><span class="spark s3">✧</span><div class="hero-note">♪</div></div>
         </div>
         <div class="section-head"><div><p class="eyebrow">A LITTLE COLLECTION</p><h3>Recently added</h3></div><button class="text-btn" data-go="library">View all →</button></div>
@@ -70,27 +71,27 @@
       </section>
 
       <section id="page-library" class="page">
-        <div class="section-head library-head"><div><p class="eyebrow">YOUR SOUND SHELF</p><h3>Music Library</h3><p class="muted">Tất cả những bài hát trong bộ sưu tập của bạn.</p></div><button class="primary" data-go="dashboard">＋ Add a song</button></div>
-        <div class="toolbar"><input id="searchInput" type="search" placeholder="⌕  Tìm tên bài hát, producer, genre..."><span id="songCount" class="count">0 songs</span></div>
+        <div class="section-head library-head"><div><p class="eyebrow">YOUR SOUND SHELF</p><h3>Music Library</h3><p class="muted">All the songs in your collection.</p></div><button class="primary" data-go="dashboard">＋ Add a song</button></div>
+        <div class="toolbar"><input id="searchInput" type="search" placeholder="⌕  Search songs, producers, genres..."><span id="songCount" class="count">0 songs</span></div>
         <div id="librarySongs" class="song-grid"></div>
       </section>
 
       <section id="page-dashboard" class="page">
-        <div class="section-head"><div><p class="eyebrow">YOUR CONTROL ROOM</p><h3>Dashboard</h3><p class="muted">Thêm nhạc mới vào kho lưu trữ của bạn.</p></div></div>
+        <div class="section-head"><div><p class="eyebrow">YOUR CONTROL ROOM</p><h3>Dashboard</h3><p class="muted">Add new music to your archive.</p></div></div>
         <div class="dashboard-grid">
           <form id="songForm" class="panel form-panel">
             <h3 id="songFormTitle">✿ Add a new song</h3>
-            <label>Song title *<input name="title" required maxlength="180" placeholder="Tên bài hát"></label>
+            <label>Song title *<input name="title" required maxlength="180" placeholder="Song title"></label>
             <div class="two-col"><label>Producer<input name="producer" placeholder="Producer"></label><label>Genre<input name="genre" placeholder="Genre"></label></div>
             <label>YouTube URL<input name="youtube_url" type="url" placeholder="https://youtube.com/..."></label>
-            <label>Description<textarea name="description" rows="3" placeholder="Một chút ghi chú về bài hát..."></textarea></label>
-            <fieldset class="voicebank-picker"><legend>Voicebanks used</legend><div id="voicebankChoices" class="voicebank-choices"><span class="muted">Thêm voicebank ở mục Voicebanks trước nhé.</span></div></fieldset>
-            <label>Audio file (MP3, WAV, OGG)<input name="audio" type="file" accept="audio/*"><small class="field-hint">Khi sửa bài, để trống nếu muốn giữ file hiện tại.</small></label>
-            <label>Artwork image<input name="artwork" type="file" accept="image/*"><small class="field-hint">Khi sửa bài, để trống nếu muốn giữ ảnh hiện tại.</small></label>
+            <label>Description<textarea name="description" rows="3" placeholder="A few notes about this song..."></textarea></label>
+            <fieldset class="voicebank-picker"><legend>Voicebanks used</legend><div id="voicebankChoices" class="voicebank-choices"><span class="muted">Add voicebanks in the Voicebanks section first.</span></div></fieldset>
+            <label>Audio file (MP3, WAV, OGG)<input name="audio" type="file" accept="audio/*"><small class="field-hint">Leave empty to keep the current file when editing.</small></label>
+            <label>Artwork image<input name="artwork" type="file" accept="image/*"><small class="field-hint">Leave empty to keep the current artwork when editing.</small></label>
             <div class="form-buttons"><button class="primary full" id="songSubmit" type="submit">Upload song ♡</button><button class="small-btn hidden" id="cancelEdit" type="button">Cancel edit</button></div>
             <p id="uploadMessage" class="message" aria-live="polite"></p>
           </form>
-          <div class="panel tips-panel"><div class="tip-icon">♫</div><h3>Your archive, your rules.</h3><p>Những bài hát bạn thêm sẽ được lưu trong tài khoản của bạn. File nhạc và ảnh bìa được tải lên Supabase Storage.</p><div class="tip-line">♡ Chỉ tải lên nội dung bạn có quyền lưu trữ và chia sẻ.</div></div>
+          <div class="panel tips-panel"><div class="tip-icon">♫</div><h3>Your archive, your rules.</h3><p>Songs you add are saved to your account. Audio and artwork files are uploaded to Supabase Storage.</p><div class="tip-line">♡ Only upload content you have permission to store and share.</div></div>
         </div>
       </section>
 
@@ -100,23 +101,41 @@
 
       <section id="page-playlists" class="page">
         <div class="section-head"><div><p class="eyebrow">CURATED BY YOU</p><h3>My Playlists</h3></div></div>
-        <form id="playlistForm" class="inline-form"><input name="name" required maxlength="100" placeholder="Tên playlist mới..."><button class="primary">＋ Create</button></form>
+        <form id="playlistForm" class="inline-form"><input name="name" required maxlength="100" placeholder="New playlist name..."><button class="primary">＋ Create</button></form>
         <div id="playlistList" class="playlist-list"></div>
       </section>
 
+      <section id="page-song-detail" class="page">
+        <button class="text-btn" id="backFromSong">← Back</button>
+        <div class="song-detail panel">
+          <div id="detailArtwork" class="detail-artwork">♫</div>
+          <div class="detail-info"><p class="eyebrow">SONG DETAILS</p><h1 id="detailTitle">Song title</h1><p id="detailProducer" class="muted"></p>
+            <div class="detail-actions"><button id="detailPlay" class="primary">▶ Play</button><a id="watchYoutube" class="small-btn" href="#" target="_blank" rel="noopener">▶ Watch on YouTube</a></div>
+          </div>
+        </div>
+        <section class="panel lyrics-panel"><div class="section-head"><div><p class="eyebrow">SING ALONG</p><h3>Lyrics</h3></div><button id="editLyrics" class="small-btn edit">✎ Edit lyrics</button></div>
+          <textarea id="lyricsText" rows="12" placeholder="Add song lyrics here..."></textarea>
+          <div id="lyricsActions" class="form-buttons hidden"><button id="saveLyrics" class="primary">Save lyrics</button><button id="cancelLyrics" class="small-btn">Cancel</button></div>
+          <p id="lyricsMessage" class="field-hint"></p>
+        </section>
+      </section>
+      <section id="page-language" class="page">
+        <div class="section-head"><div><p class="eyebrow">PREFERENCES</p><h3>🌐 Language</h3><p class="muted">Choose your preferred website language.</p></div></div>
+        <div class="panel language-panel"><button class="language-choice" data-language="en">🇬🇧 English</button><button class="language-choice" data-language="vi">🇻🇳 Tiếng Việt</button><p class="muted">The entire interface will use your selected language.</p></div>
+      </section>
       <section id="page-voicebanks" class="page">
         <div class="section-head"><div><p class="eyebrow">VOICE COLLECTION</p><h3>Voicebanks</h3></div></div>
         <form id="voicebankForm" class="voicebank-form">
           <div class="voicebank-form-fields">
-            <input name="name" required maxlength="100" placeholder="Tên voicebank...">
-            <label class="voicebank-upload">Ảnh profile
+            <input name="name" required maxlength="100" placeholder="Voicebank name...">
+            <label class="voicebank-upload">Profile image
               <input id="voicebankAvatar" name="avatar" type="file" accept="image/*">
             </label>
             <button id="voicebankSubmit" class="primary" type="submit">＋ Add</button>
-            <button id="cancelVoicebankEdit" class="small-btn hidden" type="button">Hủy sửa</button>
+            <button id="cancelVoicebankEdit" class="small-btn hidden" type="button">Cancel edit</button>
           </div>
-          <div id="voicebankPreview" class="voicebank-preview"><span>☁</span><small>Ảnh xem trước</small></div>
-          <p id="voicebankMessage" class="field-hint">Có thể bỏ trống ảnh nếu chưa muốn thêm.</p>
+          <div id="voicebankPreview" class="voicebank-preview"><span>☁</span><small>Image preview</small></div>
+          <p id="voicebankMessage" class="field-hint">You can leave the image empty for now.</p>
         </form>
         <div id="voicebankList" class="voicebank-list"></div>
       </section>
@@ -125,6 +144,7 @@
     <footer class="player">
       <div class="now-playing"><div class="mini-cover" id="playerCover">♫</div><div><b id="playerTitle">Nothing playing yet</b><small id="playerProducer">Choose a song to begin</small></div></div>
       <div class="player-center"><audio id="audioPlayer" controls preload="none"></audio></div>
+      <button id="repeatBtn" class="repeat-btn" type="button" aria-pressed="false" title="Repeat this song">↻</button>
       <div class="player-tag">made with ♡</div>
     </footer>
   </div>
