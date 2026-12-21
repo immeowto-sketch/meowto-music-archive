@@ -82,6 +82,12 @@ button:disabled{opacity:.55;cursor:wait}
 .account-logout p{font-size:12px;margin:4px 0 0}
 @media(max-width:620px){.sidebar-bottom{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.user-chip{padding:8px 5px}.account-avatar{width:84px;height:84px;flex-basis:84px;border-radius:23px}.account-logout{align-items:flex-start;flex-direction:column}}
 
+/* Let the opened playlist tracks span the full playlist page grid. */
+#playlistTracks{
+  grid-column:1 / -1;
+  width:100%;
+}
+
 /* Playlist track list layout: scoped only to the songs inside an opened playlist. */
 #playlistTracks.song-grid{
   display:flex;
