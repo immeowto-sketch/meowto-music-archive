@@ -81,3 +81,84 @@ button:disabled{opacity:.55;cursor:wait}
 .account-logout b{font-size:14px}
 .account-logout p{font-size:12px;margin:4px 0 0}
 @media(max-width:620px){.sidebar-bottom{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.user-chip{padding:8px 5px}.account-avatar{width:84px;height:84px;flex-basis:84px;border-radius:23px}.account-logout{align-items:flex-start;flex-direction:column}}
+
+/* Playlist track list layout: scoped only to the songs inside an opened playlist. */
+#playlistTracks.song-grid{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  width:100%;
+  align-items:stretch;
+}
+#playlistTracks .song-card{
+  display:grid;
+  grid-template-columns:88px minmax(180px,1fr) minmax(330px,auto);
+  grid-template-rows:auto auto auto auto;
+  column-gap:16px;
+  row-gap:4px;
+  align-items:center;
+  width:100%;
+  padding:12px 16px;
+  border-radius:15px;
+}
+#playlistTracks .cover{
+  grid-column:1;
+  grid-row:1 / 5;
+  width:88px;
+  height:88px;
+  aspect-ratio:auto;
+  border-radius:11px;
+  font-size:25px;
+}
+#playlistTracks .song-card h4{
+  grid-column:2;
+  grid-row:1;
+  align-self:end;
+  margin:0;
+  white-space:normal;
+}
+#playlistTracks .song-card>p:not(.song-voicebanks){
+  grid-column:2;
+  grid-row:2;
+  align-self:center;
+  font-size:12px;
+}
+#playlistTracks .song-card>.song-voicebanks{
+  grid-column:2;
+  grid-row:3;
+  align-self:start;
+  font-size:11px;
+}
+#playlistTracks .card-actions{
+  grid-column:3;
+  grid-row:1 / 4;
+  align-self:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  margin:0;
+}
+#playlistTracks .card-actions .small-btn{
+  white-space:nowrap;
+}
+#playlistTracks .add-playlist-row{
+  grid-column:2 / 4;
+  grid-row:4;
+  width:min(280px,100%);
+  margin:4px 0 0;
+}
+#playlistTracks .add-playlist-row select{width:100%}
+@media(max-width:900px){
+  #playlistTracks .song-card{grid-template-columns:72px minmax(130px,1fr);}
+  #playlistTracks .cover{width:72px;height:72px}
+  #playlistTracks .card-actions{grid-column:2;grid-row:4;justify-content:flex-start;margin-top:5px}
+  #playlistTracks .add-playlist-row{grid-column:2;grid-row:5;width:min(280px,100%)}
+  #playlistTracks .song-card{grid-template-rows:auto auto auto auto auto}
+  #playlistTracks .cover{grid-row:1 / 4}
+}
+@media(max-width:620px){
+  #playlistTracks .song-card{grid-template-columns:64px minmax(0,1fr);column-gap:12px;padding:10px}
+  #playlistTracks .cover{width:64px;height:64px;grid-row:1 / 4}
+  #playlistTracks .card-actions{grid-column:1 / -1;grid-row:4;justify-content:flex-start}
+  #playlistTracks .add-playlist-row{grid-column:1 / -1;grid-row:5}
+  #playlistTracks .card-actions .small-btn{font-size:9px;padding:7px 8px}
+}
