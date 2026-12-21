@@ -63,3 +63,21 @@
 .playlist-remove-option:hover{border-color:#e6a7c2;background:#fff1f6}
 button:disabled{opacity:.55;cursor:wait}
 @media(max-width:620px){.playlist-detail-head{align-items:stretch}.playlist-detail-head h3{width:100%;flex-basis:100%}.card-actions .small-btn{font-size:9px;padding:7px}}
+
+/* Account profile page and clickable sidebar account card */
+.user-chip{width:100%;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer;border-radius:13px}
+.user-chip:hover{background:#fff5f8}
+.avatar{flex:0 0 34px;overflow:hidden;font-weight:900;color:#5d9d88}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.account-panel{max-width:720px}
+.account-profile-heading{display:flex;align-items:center;gap:18px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.account-profile-heading h3{margin:0 0 4px}
+.account-profile-heading p{margin:0;font-size:13px}
+.account-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:28px;background:linear-gradient(135deg,#dff4ec,#ffe0ed);display:grid;place-items:center;overflow:hidden;color:#5d9d88;font-size:36px;font-weight:900}
+.account-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-form{max-width:480px}
+.profile-form input[type=file]{background:#fff8fb;font-size:12px}
+.account-logout{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid var(--line);margin-top:25px;padding-top:20px}
+.account-logout b{font-size:14px}
+.account-logout p{font-size:12px;margin:4px 0 0}
+@media(max-width:620px){.sidebar-bottom{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.user-chip{padding:8px 5px}.account-avatar{width:84px;height:84px;flex-basis:84px;border-radius:23px}.account-logout{align-items:flex-start;flex-direction:column}}

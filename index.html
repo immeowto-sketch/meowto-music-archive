@@ -50,8 +50,7 @@
         <button class="nav-item" data-page="language"><span>🌐</span> Language</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="user-chip"><div class="avatar">猫</div><div class="user-meta"><b id="userEmail">Your account</b><small>Music collector</small></div></div>
-        <button id="logoutBtn" class="logout">↪ Log out</button>
+        <button class="user-chip" id="accountBtn" type="button" aria-label="Open account settings"><div class="avatar" id="sidebarAvatar">猫</div><div class="user-meta"><b id="userDisplayName">Your account</b><small id="userEmail">Music collector</small></div></button>
       </div>
     </aside>
 
@@ -118,6 +117,19 @@
           <div id="lyricsActions" class="form-buttons hidden"><button id="saveLyrics" class="primary">Save lyrics</button><button id="cancelLyrics" class="small-btn">Cancel</button></div>
           <p id="lyricsMessage" class="field-hint"></p>
         </section>
+      </section>
+      <section id="page-account" class="page">
+        <div class="section-head"><div><p class="eyebrow">YOUR PERSONAL SPACE</p><h3>My Account</h3><p class="muted">Manage your profile and account settings.</p></div><button class="text-btn" data-go="home">← Back</button></div>
+        <div class="panel account-panel">
+          <div class="account-profile-heading"><div class="account-avatar" id="profileAvatarPreview">猫</div><div><h3 id="profileHeadingName">Your account</h3><p class="muted" id="profileEmail">your@email.com</p></div></div>
+          <form id="profileForm" class="profile-form">
+            <label>Display name<input id="displayNameInput" name="display_name" maxlength="40" required placeholder="How should we call you?"></label>
+            <label>Change profile picture<input id="profileAvatarInput" name="avatar" type="file" accept="image/*"><small class="field-hint">Choose an image up to 5 MB.</small></label>
+            <div class="form-buttons"><button class="primary" id="saveProfileBtn" type="submit">Save changes ♡</button></div>
+            <p id="profileMessage" class="message" aria-live="polite"></p>
+          </form>
+          <div class="account-logout"><div><b>Sign out</b><p class="muted">Log out of your Meowto Music Archive account.</p></div><button id="logoutBtn" class="small-btn danger" type="button">↪ Log out</button></div>
+        </div>
       </section>
       <section id="page-language" class="page">
         <div class="section-head"><div><p class="eyebrow">PREFERENCES</p><h3>🌐 Language</h3><p class="muted">Choose your preferred website language.</p></div></div>

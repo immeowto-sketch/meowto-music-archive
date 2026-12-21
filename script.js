@@ -14,7 +14,7 @@
   function showPage(name) {
     $$(".page").forEach(p=>p.classList.toggle("active",p.id===`page-${name}`));
     $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-    const titles={home:"Welcome home ♡",library:"Music Library",dashboard:"Dashboard",favorites:"Favorites ♡",playlists:"My Playlists",voicebanks:"Voicebanks",language:"Language","song-detail":"Song details"};
+    const titles={home:"Welcome home ♡",library:"Music Library",dashboard:"Dashboard",favorites:"Favorites ♡",playlists:"My Playlists",voicebanks:"Voicebanks",language:"Language",account:"My Account","song-detail":"Song details"};
     $("#pageHeading").textContent=titles[name]||"Meowto Archive";
     if(name==="library") renderSongs("#librarySongs", songs);
     if(name==="favorites") renderSongs("#favoriteSongs", songs.filter(s=>s.is_favorite));
@@ -215,6 +215,7 @@
   }
   const translations={vi:{"A tiny home for big sounds":"Ngôi nhà nhỏ cho âm thanh lớn","Keep the melodies you love in one place ♡":"Lưu giữ những giai điệu bạn yêu thích ♡","Create account":"Tạo tài khoản","Email":"Email","Password":"Mật khẩu","Public sign-up • Each account has its own library":"Đăng ký công khai • Mỗi tài khoản có thư viện riêng","MENU":"DANH MỤC","YOUR SPACE":"KHÔNG GIAN CỦA BẠN","Your account":"Tài khoản của bạn","Music collector":"Người sưu tầm nhạc","YOUR PERSONAL MUSIC UNIVERSE":"VŨ TRỤ ÂM NHẠC CỦA BẠN","Signed in":"Đã đăng nhập","✧ welcome to your archive":"✧ chào mừng đến với kho nhạc","Every song has":"Mỗi bài hát đều có","a little":"một chút","story.":"câu chuyện.","Bring all your favorite melodies together in one lovely place.":"Gom mọi giai điệu yêu thích vào một nơi thật xinh.","A LITTLE COLLECTION":"MỘT BỘ SƯU TẬP NHỎ","YOUR SOUND SHELF":"KỆ ÂM NHẠC CỦA BẠN","＋ Add a song":"＋ Thêm bài hát","YOUR CONTROL ROOM":"PHÒNG ĐIỀU KHIỂN","Add new music to your archive.":"Thêm nhạc mới vào kho lưu trữ.","✿ Add a new song":"✿ Thêm bài hát mới","Song title *":"Tên bài hát *","Producer":"Nhà sản xuất","Genre":"Thể loại","YouTube URL":"Đường dẫn YouTube","Description":"Mô tả","Voicebanks used":"Voicebank được sử dụng","Add voicebanks in the Voicebanks section first.":"Hãy thêm voicebank trong mục Voicebanks trước nhé.","Audio file (MP3, WAV, OGG)":"Tệp âm thanh (MP3, WAV, OGG)","Leave empty to keep the current file when editing.":"Để trống nếu muốn giữ tệp hiện tại khi chỉnh sửa.","Artwork image":"Ảnh bìa","Leave empty to keep the current artwork when editing.":"Để trống nếu muốn giữ ảnh bìa hiện tại khi chỉnh sửa.","Upload song ♡":"Tải bài hát lên ♡","Cancel edit":"Hủy chỉnh sửa","Your archive, your rules.":"Kho nhạc của bạn, quy tắc của bạn.","Songs you add are saved to your account. Audio and artwork files are uploaded to Supabase Storage.":"Bài hát bạn thêm sẽ được lưu trong tài khoản. Tệp nhạc và ảnh bìa được tải lên Supabase Storage.","♡ Only upload content you have permission to store and share.":"♡ Chỉ tải lên nội dung bạn có quyền lưu trữ và chia sẻ.","THE ONES YOU LOVE":"NHỮNG BÀI HÁT BẠN YÊU","CURATED BY YOU":"ĐƯỢC BẠN TUYỂN CHỌN","＋ Create":"＋ Tạo","← Back":"← Quay lại","SONG DETAILS":"CHI TIẾT BÀI HÁT","Song title":"Tên bài hát","▶ Play":"▶ Phát","▶ Watch on YouTube":"▶ Xem trên YouTube","SING ALONG":"HÁT CÙNG","PREFERENCES":"TÙY CHỈNH","Choose your preferred website language.":"Chọn ngôn ngữ bạn muốn sử dụng trên website.","The entire interface will use your selected language.":"Toàn bộ giao diện sẽ sử dụng ngôn ngữ bạn chọn.","VOICE COLLECTION":"BỘ SƯU TẬP GIỌNG HÁT","Profile image":"Ảnh hồ sơ","＋ Add":"＋ Thêm","Image preview":"Ảnh xem trước","You can leave the image empty for now.":"Bạn có thể để trống ảnh lúc này.","made with ♡":"được tạo bằng ♡","Nothing playing yet":"Chưa phát bài nào","Choose a song to begin":"Chọn một bài hát để bắt đầu","Home":"Trang chủ","Music Library":"Thư viện nhạc","Dashboard":"Bảng điều khiển","Favorites ♡":"Yêu thích ♡","My Playlists":"Playlist của tôi","Voicebanks":"Voicebank","Language":"Ngôn ngữ","Log out":"Đăng xuất","Music collector":"Người sưu tầm nhạc","Recently added":"Mới thêm gần đây","View all →":"Xem tất cả →","Explore library":"Khám phá thư viện","All the songs in your collection.":"Tất cả bài hát trong bộ sưu tập của bạn.","Add new music to your archive.":"Thêm nhạc mới vào kho lưu trữ.","Song title *":"Tên bài hát *","Producer":"Nhà sản xuất","Genre":"Thể loại","YouTube URL":"Đường dẫn YouTube","Description":"Mô tả","Voicebanks used":"Voicebank được sử dụng","Audio file (MP3, WAV, OGG)":"Tệp âm thanh (MP3, WAV, OGG)","Artwork image":"Ảnh bìa","Upload song ♡":"Tải bài hát lên ♡","Your archive, your rules.":"Kho nhạc của bạn, quy tắc của bạn.","Lyrics":"Lời bài hát","Edit lyrics":"Sửa lời bài hát","Save lyrics":"Lưu lời bài hát","Cancel":"Hủy","Watch on YouTube":"Xem trên YouTube","Add to playlist":"Thêm vào playlist","＋ Add to playlist":"＋ Thêm vào playlist","Nothing playing yet":"Chưa phát bài nào","Choose a song to begin":"Chọn bài hát để bắt đầu","No playlists yet. Create one to get started.":"Chưa có playlist. Hãy tạo playlist đầu tiên nhé.","Open playlist →":"Mở playlist →","▶ Play playlist":"▶ Phát playlist","Choose your preferred website language.":"Chọn ngôn ngữ bạn muốn sử dụng trên website.","The entire interface will use your selected language.":"Toàn bộ giao diện sẽ sử dụng ngôn ngữ bạn chọn."},en:{}};
   Object.assign(translations.vi,{"Delete":"Xóa","Delete from playlist":"Gỡ khỏi playlist","Delete playlist":"Xóa playlist","Repeat playlist":"Lặp playlist","Delete song?":"Xóa bài hát?","This cannot be undone.":"Không thể hoàn tác thao tác này.","Cancel":"Hủy","Choose the playlist to remove this song from. The song stays in your Music Library.":"Chọn playlist muốn gỡ bài hát. Bài hát vẫn được giữ trong Music Library."});
+  Object.assign(translations.vi,{"YOUR PERSONAL SPACE":"KHÔNG GIAN CÁ NHÂN","My Account":"Tài khoản của tôi","Manage your profile and account settings.":"Quản lý hồ sơ và cài đặt tài khoản.","Display name":"Tên hiển thị","How should we call you?":"Bạn muốn được gọi là gì?","Change profile picture":"Thay ảnh đại diện","Choose an image up to 5 MB.":"Chọn ảnh tối đa 5 MB.","Save changes ♡":"Lưu thay đổi ♡","Sign out":"Đăng xuất","Log out of your Meowto Music Archive account.":"Đăng xuất khỏi tài khoản Meowto Music Archive.","Your account":"Tài khoản của bạn","← Back":"← Quay lại"});
   function applyLanguage(lang){
     language=lang;localStorage.setItem("meowto-language",lang);document.documentElement.lang=lang;
     const dict=translations[lang]||{}, reverse=Object.fromEntries(Object.entries(translations.vi).map(([en,vi])=>[vi,en]));
@@ -302,9 +303,58 @@
     $("#songFormTitle").textContent="✎ Edit song";$("#songSubmit").textContent="Save changes ♡";$("#cancelEdit").classList.remove("hidden");
     showPage("dashboard");window.scrollTo({top:0,behavior:"smooth"});message($("#uploadMessage"),"Editing song. Leave files empty to keep the current ones.");
   }
+  function profileFallback(name=""){
+    const clean=String(name||"").trim();
+    return clean ? escapeHtml(Array.from(clean)[0].toUpperCase()) : "猫";
+  }
+  async function renderProfile(user=currentUser){
+    if(!user)return;
+    const meta=user.user_metadata||{};
+    const displayName=(meta.display_name||"").trim()||user.email||"Your account";
+    $("#userDisplayName").textContent=displayName;
+    $("#userEmail").textContent="Music collector";
+    $("#profileHeadingName").textContent=displayName;
+    $("#profileEmail").textContent=user.email||"";
+    $("#displayNameInput").value=meta.display_name||"";
+    const fallback=profileFallback(meta.display_name||user.email);
+    $("#sidebarAvatar").innerHTML=fallback;
+    $("#profileAvatarPreview").innerHTML=fallback;
+    if(meta.avatar_path){
+      const url=await signedUrl("meowto-artwork",meta.avatar_path);
+      if(url){
+        $("#sidebarAvatar").innerHTML=`<img src="${url}" alt="Profile avatar">`;
+        $("#profileAvatarPreview").innerHTML=`<img src="${url}" alt="Profile avatar">`;
+      }
+    }
+    $("#topEmail").textContent=user.email||"Signed in";
+  }
+  async function saveProfile(e){
+    e.preventDefault();
+    const btn=$("#saveProfileBtn"),name=$("#displayNameInput").value.trim(),file=$("#profileAvatarInput").files?.[0];
+    if(!name){message($("#profileMessage"),"Please enter a display name.",true);return;}
+    if(name.length>40){message($("#profileMessage"),"Display name must be 40 characters or fewer.",true);return;}
+    if(file&&(!file.type.startsWith("image/")||file.size>5*1024*1024)){message($("#profileMessage"),"Choose an image file up to 5 MB.",true);return;}
+    btn.disabled=true;message($("#profileMessage"),"Saving your profile...");
+    try{
+      let avatarPath=currentUser.user_metadata?.avatar_path||null;
+      if(file&&file.size){
+        avatarPath=`${currentUser.id}/profile/${safeName(file)}`;
+        const {error:uploadError}=await supabaseClient.storage.from("meowto-artwork").upload(avatarPath,file,{upsert:false,contentType:file.type});
+        if(uploadError)throw uploadError;
+      }
+      const {data,error}=await supabaseClient.auth.updateUser({data:{display_name:name,avatar_path:avatarPath}});
+      if(error)throw error;
+      currentUser=data.user||currentUser;
+      $("#profileAvatarInput").value="";
+      await renderProfile(currentUser);
+      message($("#profileMessage"),"Profile saved successfully ♡");
+      toast("Profile updated ♡");
+    }catch(err){message($("#profileMessage"),"Could not save profile: "+err.message,true);}
+    finally{btn.disabled=false;}
+  }
   async function enterApp(user){
     currentUser=user;$("#authView").classList.add("hidden");$("#appView").classList.remove("hidden");
-    $("#userEmail").textContent=user.email||"Your account";$("#topEmail").textContent=user.email||"Signed in";
+    await renderProfile(user);
     await loadAll();showPage("home");
   }
   function init(){
@@ -323,7 +373,14 @@
     supabaseClient.auth.getSession().then(({data})=>{if(data.session&&!currentUser)enterApp(data.session.user);});
     $$(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
     $$('[data-go]').forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
-    $("#logoutBtn").addEventListener("click",()=>supabaseClient.auth.signOut());
+    $("#accountBtn").addEventListener("click",()=>{renderProfile();showPage("account");});
+    $("#profileForm").addEventListener("submit",saveProfile);
+    $("#profileAvatarInput").addEventListener("change",e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      if(!file.type.startsWith("image/")||file.size>5*1024*1024){toast("Choose an image file up to 5 MB.");e.target.value="";return;}
+      const reader=new FileReader();reader.onload=()=>$("#profileAvatarPreview").innerHTML=`<img src="${reader.result}" alt="Profile preview">`;reader.readAsDataURL(file);
+    });
+    $("#logoutBtn").addEventListener("click",async()=>{const {error}=await supabaseClient.auth.signOut();if(error)toast("Could not log out: "+error.message);});
     audio.addEventListener("ended",nextInQueue);
     $("#repeatBtn").addEventListener("click",()=>{repeatCurrent=!repeatCurrent;$("#repeatBtn").classList.toggle("active",repeatCurrent);$("#repeatBtn").setAttribute("aria-pressed",String(repeatCurrent));$("#repeatBtn").title=repeatCurrent?"Repeat is on":"Repeat this song";});
     $("#backFromSong").addEventListener("click",()=>showPage("library"));
