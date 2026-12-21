@@ -3,7 +3,7 @@
   const $$ = (s) => [...document.querySelectorAll(s)];
   let supabaseClient, currentUser, songs = [], playlists = [], voicebanks = [], authMode = "login", editingSongId = null, editingVoicebankId = null;
   let currentSongId=null, playQueue=[], queueIndex=-1, currentPlaylistId=null, lyricsOriginal="";
-  let repeatCurrent=false, language=localStorage.getItem("meowto-language")||"en";
+  let repeatCurrent=false, repeatPlaylist=false, language=localStorage.getItem("meowto-language")||"en";
   const audio = $("#audioPlayer");
   const escapeHtml = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const toast = (msg) => { const el=$("#toast"); el.textContent=msg; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); };
@@ -39,7 +39,7 @@
         <h4 title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</h4>
         <p>${escapeHtml(s.producer||"Unknown producer")} ${s.genre?`· ${escapeHtml(s.genre)}`:""}</p>
         <p class="song-voicebanks">${names.length?`☁ ${names.map(escapeHtml).join(" · ")}`:"☁ No voicebank linked"}</p>
-        <div class="card-actions"><button class="small-btn play" data-play="${s.id}">▶ Play</button><button class="small-btn" data-fav="${s.id}">${s.is_favorite?"♥":"♡"}</button><button class="small-btn edit" data-edit="${s.id}">✎ Edit</button><button class="small-btn more" data-detail="${s.id}" aria-label="Song details">...</button></div>
+        <div class="card-actions"><button class="small-btn play" data-play="${s.id}">▶ Play</button><button class="small-btn" data-fav="${s.id}">${s.is_favorite?"♥":"♡"}</button><button class="small-btn edit" data-edit="${s.id}">✎ Edit</button><button class="small-btn more" data-detail="${s.id}" aria-label="Song details">...</button><button class="small-btn danger" data-delete-song="${s.id}">Delete</button><button class="small-btn remove-playlist" data-remove-song="${s.id}">Delete from playlist</button></div>
         <div class="add-playlist-row"><select data-add-playlist="${s.id}" aria-label="Add to playlist"><option value="">＋ Add to playlist</option>${playlists.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")}</select></div>
       </article>`;
     }).join("");
@@ -48,6 +48,8 @@
     el.querySelectorAll("[data-fav]").forEach(b=>b.addEventListener("click",()=>toggleFavorite(b.dataset.fav)));
     el.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
     el.querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>openSongDetail(b.dataset.detail)));
+    el.querySelectorAll("[data-delete-song]").forEach(b=>b.addEventListener("click",()=>confirmDeleteSong(b.dataset.deleteSong)));
+    el.querySelectorAll("[data-remove-song]").forEach(b=>b.addEventListener("click",()=>choosePlaylistToRemove(b.dataset.removeSong)));
     el.querySelectorAll("[data-add-playlist]").forEach(sel=>sel.addEventListener("change",()=>{if(sel.value)addSongToPlaylist(sel.value,sel.dataset.addPlaylist);sel.value="";}));
     applyLanguage(language);
   }
@@ -85,7 +87,11 @@
 
   async function nextInQueue(){
     if(repeatCurrent && currentSongId){audio.currentTime=0;audio.play().catch(()=>{});return;}
-    if(!playQueue.length || queueIndex<0 || queueIndex>=playQueue.length-1)return;
+    if(!playQueue.length || queueIndex<0)return;
+    if(queueIndex>=playQueue.length-1){
+      if(repeatPlaylist){await playSong(playQueue[0]);return;}
+      return;
+    }
     const nextId=playQueue[queueIndex+1]; await playSong(nextId);
   }
   async function addSongToPlaylist(playlistId,songId){
@@ -101,10 +107,77 @@
     const ids=(data||[]).map(x=>x.song_id);
     const list=ids.map(x=>songs.find(s=>s.id===x)).filter(Boolean);
     const el=$("#playlistList");
-    el.innerHTML=`<div class="playlist-detail-head"><button id="backToPlaylists" class="text-btn">← All playlists</button><h3>${escapeHtml(p.name)}</h3><button id="playPlaylist" class="primary">▶ Play playlist</button></div><div id="playlistTracks" class="song-grid"></div>`;
+    el.innerHTML=`<div class="playlist-detail-head"><button id="backToPlaylists" class="text-btn">← All playlists</button><h3>${escapeHtml(p.name)}</h3><button id="playPlaylist" class="primary">▶ Play playlist</button><button id="repeatPlaylistBtn" class="small-btn repeat-playlist ${repeatPlaylist?"active":""}" type="button" aria-pressed="${repeatPlaylist}">↻ Repeat playlist</button><button id="deletePlaylistBtn" class="small-btn danger" type="button">Delete playlist</button></div><div id="playlistTracks" class="song-grid"></div>`;
     $("#backToPlaylists").onclick=renderPlaylists;
     $("#playPlaylist").onclick=()=>{if(list.length)playSong(list[0].id,list.map(x=>x.id));};
+    $("#repeatPlaylistBtn").onclick=()=>{repeatPlaylist=!repeatPlaylist;updatePlaylistRepeatButton();};
+    $("#deletePlaylistBtn").onclick=()=>confirmDeletePlaylist(id);
     await renderSongs("#playlistTracks",list);
+  }
+
+  function updatePlaylistRepeatButton(){
+    const b=$("#repeatPlaylistBtn");if(!b)return;
+    b.classList.toggle("active",repeatPlaylist);b.setAttribute("aria-pressed",String(repeatPlaylist));
+  }
+  function showConfirmDialog(title,body,confirmLabel,onConfirm){
+    const modal=$("#actionModal");
+    modal.innerHTML=`<div class="action-modal-backdrop"><section class="action-modal" role="dialog" aria-modal="true" aria-labelledby="actionModalTitle"><h3 id="actionModalTitle">${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p><div class="modal-actions"><button type="button" class="small-btn" id="modalCancel">Cancel</button><button type="button" class="small-btn danger" id="modalConfirm">${escapeHtml(confirmLabel)}</button></div></section></div>`;
+    modal.classList.remove("hidden");applyLanguage(language);
+    const close=()=>{modal.classList.add("hidden");modal.innerHTML="";};
+    $("#modalCancel").onclick=close;
+    modal.querySelector(".action-modal-backdrop").addEventListener("click",e=>{if(e.target===e.currentTarget)close();});
+    $("#modalConfirm").onclick=async()=>{const b=$("#modalConfirm");b.disabled=true;try{await onConfirm();close();}catch(err){toast("Action failed: "+err.message);b.disabled=false;}};
+  }
+  async function confirmDeleteSong(id){
+    const song=songs.find(x=>x.id===id);if(!song)return;
+    showConfirmDialog("Delete song?",`"${song.title}" will be permanently removed from your Music Library and all playlists. This cannot be undone.`,"Delete",async()=>{
+      const {error:relErr}=await supabaseClient.from("song_voicebanks").delete().eq("song_id",id);
+      if(relErr)throw relErr;
+      const {error:trackErr}=await supabaseClient.from("playlist_tracks").delete().eq("song_id",id);
+      if(trackErr)throw trackErr;
+      const {error}=await supabaseClient.from("songs").delete().eq("id",id);
+      if(error)throw error;
+      const old=songs.find(x=>x.id===id);
+      if(currentSongId===id){audio.pause();audio.removeAttribute("src");currentSongId=null;$("#playerTitle").textContent="Nothing playing yet";$("#playerProducer").textContent="Choose a song to begin";}
+      if(old){
+        const files=[];
+        if(old.audio_path&&old.audio_path.startsWith(`${currentUser.id}/`))files.push({bucket:"meowto-audio",path:old.audio_path});
+        if(old.artwork_path&&old.artwork_path.startsWith(`${currentUser.id}/`))files.push({bucket:"meowto-artwork",path:old.artwork_path});
+        for(const f of files){const {error:storageError}=await supabaseClient.storage.from(f.bucket).remove([f.path]);if(storageError)console.warn("Storage cleanup:",storageError.message);}
+      }
+      songs=songs.filter(x=>x.id!==id);playQueue=playQueue.filter(x=>x!==id);await refreshSongViews();
+      if(currentPlaylistId)await openPlaylist(currentPlaylistId);
+      toast("Song deleted.");
+    });
+  }
+  async function choosePlaylistToRemove(songId){
+    if(!playlists.length){toast("You don't have any playlists yet.");return;}
+    const modal=$("#actionModal");
+    modal.innerHTML=`<div class="action-modal-backdrop"><section class="action-modal" role="dialog" aria-modal="true"><h3>Delete from playlist</h3><p>Choose the playlist to remove this song from. The song stays in your Music Library.</p><div class="playlist-remove-options">${playlists.map(p=>`<button type="button" class="playlist-remove-option" data-remove-from="${p.id}">${escapeHtml(p.name)}</button>`).join("")}</div><div class="modal-actions"><button type="button" class="small-btn" id="modalCancel">Cancel</button></div></section></div>`;
+    modal.classList.remove("hidden");applyLanguage(language);
+    const close=()=>{modal.classList.add("hidden");modal.innerHTML="";};
+    $("#modalCancel").onclick=close;
+    modal.querySelectorAll("[data-remove-from]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      const {error}=await supabaseClient.from("playlist_tracks").delete().eq("playlist_id",b.dataset.removeFrom).eq("song_id",songId);
+      if(error){toast("Could not remove song: "+error.message);b.disabled=false;return;}
+      close();toast("Removed from playlist. Song remains in Music Library.");
+      if(currentPlaylistId===b.dataset.removeFrom)await openPlaylist(currentPlaylistId);
+    });
+    modal.querySelector(".action-modal-backdrop").addEventListener("click",e=>{if(e.target===e.currentTarget)close();});
+  }
+  async function confirmDeletePlaylist(id){
+    const playlist=playlists.find(x=>x.id===id);if(!playlist)return;
+    showConfirmDialog("Delete playlist?",`"${playlist.name}" and its song links will be deleted. Songs will remain in your Music Library.`,"Delete playlist",async()=>{
+      const {error:trackError}=await supabaseClient.from("playlist_tracks").delete().eq("playlist_id",id);
+      if(trackError)throw trackError;
+      const {error}=await supabaseClient.from("playlists").delete().eq("id",id);
+      if(error)throw error;
+      playlists=playlists.filter(p=>p.id!==id);
+      if(currentPlaylistId===id)currentPlaylistId=null;
+      if(playQueue.length&&queueIndex>=0&&repeatPlaylist){repeatPlaylist=false;}
+      renderPlaylists();toast("Playlist deleted.");
+    });
   }
 
   async function toggleFavorite(id){
@@ -141,6 +214,7 @@
     lyricsOriginal=lyrics;$("#lyricsText").readOnly=true;$("#lyricsActions").classList.add("hidden");$("#editLyrics").classList.remove("hidden");toast("Lyrics saved ♡");
   }
   const translations={vi:{"A tiny home for big sounds":"Ngôi nhà nhỏ cho âm thanh lớn","Keep the melodies you love in one place ♡":"Lưu giữ những giai điệu bạn yêu thích ♡","Create account":"Tạo tài khoản","Email":"Email","Password":"Mật khẩu","Public sign-up • Each account has its own library":"Đăng ký công khai • Mỗi tài khoản có thư viện riêng","MENU":"DANH MỤC","YOUR SPACE":"KHÔNG GIAN CỦA BẠN","Your account":"Tài khoản của bạn","Music collector":"Người sưu tầm nhạc","YOUR PERSONAL MUSIC UNIVERSE":"VŨ TRỤ ÂM NHẠC CỦA BẠN","Signed in":"Đã đăng nhập","✧ welcome to your archive":"✧ chào mừng đến với kho nhạc","Every song has":"Mỗi bài hát đều có","a little":"một chút","story.":"câu chuyện.","Bring all your favorite melodies together in one lovely place.":"Gom mọi giai điệu yêu thích vào một nơi thật xinh.","A LITTLE COLLECTION":"MỘT BỘ SƯU TẬP NHỎ","YOUR SOUND SHELF":"KỆ ÂM NHẠC CỦA BẠN","＋ Add a song":"＋ Thêm bài hát","YOUR CONTROL ROOM":"PHÒNG ĐIỀU KHIỂN","Add new music to your archive.":"Thêm nhạc mới vào kho lưu trữ.","✿ Add a new song":"✿ Thêm bài hát mới","Song title *":"Tên bài hát *","Producer":"Nhà sản xuất","Genre":"Thể loại","YouTube URL":"Đường dẫn YouTube","Description":"Mô tả","Voicebanks used":"Voicebank được sử dụng","Add voicebanks in the Voicebanks section first.":"Hãy thêm voicebank trong mục Voicebanks trước nhé.","Audio file (MP3, WAV, OGG)":"Tệp âm thanh (MP3, WAV, OGG)","Leave empty to keep the current file when editing.":"Để trống nếu muốn giữ tệp hiện tại khi chỉnh sửa.","Artwork image":"Ảnh bìa","Leave empty to keep the current artwork when editing.":"Để trống nếu muốn giữ ảnh bìa hiện tại khi chỉnh sửa.","Upload song ♡":"Tải bài hát lên ♡","Cancel edit":"Hủy chỉnh sửa","Your archive, your rules.":"Kho nhạc của bạn, quy tắc của bạn.","Songs you add are saved to your account. Audio and artwork files are uploaded to Supabase Storage.":"Bài hát bạn thêm sẽ được lưu trong tài khoản. Tệp nhạc và ảnh bìa được tải lên Supabase Storage.","♡ Only upload content you have permission to store and share.":"♡ Chỉ tải lên nội dung bạn có quyền lưu trữ và chia sẻ.","THE ONES YOU LOVE":"NHỮNG BÀI HÁT BẠN YÊU","CURATED BY YOU":"ĐƯỢC BẠN TUYỂN CHỌN","＋ Create":"＋ Tạo","← Back":"← Quay lại","SONG DETAILS":"CHI TIẾT BÀI HÁT","Song title":"Tên bài hát","▶ Play":"▶ Phát","▶ Watch on YouTube":"▶ Xem trên YouTube","SING ALONG":"HÁT CÙNG","PREFERENCES":"TÙY CHỈNH","Choose your preferred website language.":"Chọn ngôn ngữ bạn muốn sử dụng trên website.","The entire interface will use your selected language.":"Toàn bộ giao diện sẽ sử dụng ngôn ngữ bạn chọn.","VOICE COLLECTION":"BỘ SƯU TẬP GIỌNG HÁT","Profile image":"Ảnh hồ sơ","＋ Add":"＋ Thêm","Image preview":"Ảnh xem trước","You can leave the image empty for now.":"Bạn có thể để trống ảnh lúc này.","made with ♡":"được tạo bằng ♡","Nothing playing yet":"Chưa phát bài nào","Choose a song to begin":"Chọn một bài hát để bắt đầu","Home":"Trang chủ","Music Library":"Thư viện nhạc","Dashboard":"Bảng điều khiển","Favorites ♡":"Yêu thích ♡","My Playlists":"Playlist của tôi","Voicebanks":"Voicebank","Language":"Ngôn ngữ","Log out":"Đăng xuất","Music collector":"Người sưu tầm nhạc","Recently added":"Mới thêm gần đây","View all →":"Xem tất cả →","Explore library":"Khám phá thư viện","All the songs in your collection.":"Tất cả bài hát trong bộ sưu tập của bạn.","Add new music to your archive.":"Thêm nhạc mới vào kho lưu trữ.","Song title *":"Tên bài hát *","Producer":"Nhà sản xuất","Genre":"Thể loại","YouTube URL":"Đường dẫn YouTube","Description":"Mô tả","Voicebanks used":"Voicebank được sử dụng","Audio file (MP3, WAV, OGG)":"Tệp âm thanh (MP3, WAV, OGG)","Artwork image":"Ảnh bìa","Upload song ♡":"Tải bài hát lên ♡","Your archive, your rules.":"Kho nhạc của bạn, quy tắc của bạn.","Lyrics":"Lời bài hát","Edit lyrics":"Sửa lời bài hát","Save lyrics":"Lưu lời bài hát","Cancel":"Hủy","Watch on YouTube":"Xem trên YouTube","Add to playlist":"Thêm vào playlist","＋ Add to playlist":"＋ Thêm vào playlist","Nothing playing yet":"Chưa phát bài nào","Choose a song to begin":"Chọn bài hát để bắt đầu","No playlists yet. Create one to get started.":"Chưa có playlist. Hãy tạo playlist đầu tiên nhé.","Open playlist →":"Mở playlist →","▶ Play playlist":"▶ Phát playlist","Choose your preferred website language.":"Chọn ngôn ngữ bạn muốn sử dụng trên website.","The entire interface will use your selected language.":"Toàn bộ giao diện sẽ sử dụng ngôn ngữ bạn chọn."},en:{}};
+  Object.assign(translations.vi,{"Delete":"Xóa","Delete from playlist":"Gỡ khỏi playlist","Delete playlist":"Xóa playlist","Repeat playlist":"Lặp playlist","Delete song?":"Xóa bài hát?","This cannot be undone.":"Không thể hoàn tác thao tác này.","Cancel":"Hủy","Choose the playlist to remove this song from. The song stays in your Music Library.":"Chọn playlist muốn gỡ bài hát. Bài hát vẫn được giữ trong Music Library."});
   function applyLanguage(lang){
     language=lang;localStorage.setItem("meowto-language",lang);document.documentElement.lang=lang;
     const dict=translations[lang]||{}, reverse=Object.fromEntries(Object.entries(translations.vi).map(([en,vi])=>[vi,en]));
