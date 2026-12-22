@@ -490,5 +490,36 @@
       finally{btn.disabled=false;}
     });
   }
-  document.addEventListener("DOMContentLoaded",init);
+
+  // Home banner slideshow: public images in the shared Supabase bucket.
+  function initHeroSlideshow(){
+    const hero=document.getElementById("homeHero");
+    const dots=document.getElementById("heroDots");
+    if(!hero||!dots||hero.dataset.slideshowReady)return;
+    hero.dataset.slideshowReady="true";
+    const images=[
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Candy%20Kawaii%20Citrus%20Dance.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Minty%20Kawaii%20Space%20Adventure.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Orange-Haired%20Anime%20Girl%20Portrait.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Pastel%20Angelic%20Bouquet%20Panorama.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Pastel%20Aqua%20Chibi%20Idol%20and%20Mascots.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Pastel%20Macaron%20Pop%20Idol%20Banner.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Sleepy%20Violet%20Anime%20Girl%20with%20Cat%20Doodles.png",
+      "https://ahiyqwnmmdrkqfckxtkf.supabase.co/storage/v1/object/public/meowto-banners1/Teto%20bannerrr.png"
+    ];
+    let current=0,timer=null;
+    images.forEach((url)=>{const img=new Image();img.src=url;});
+    dots.innerHTML=images.map((_,i)=>`<button class="hero-dot${i===0?" active":""}" type="button" aria-label="Show banner ${i+1}" data-index="${i}"></button>`).join("");
+    const dotButtons=[...dots.querySelectorAll(".hero-dot")];
+    function show(index){current=(index+images.length)%images.length;hero.style.backgroundImage=`url("${images[current]}")`;dotButtons.forEach((b,i)=>{b.classList.toggle("active",i===current);b.setAttribute("aria-current",i===current?"true":"false");});}
+    function restart(){clearInterval(timer);timer=setInterval(()=>show(current+1),5000);}
+    document.getElementById("heroPrev")?.addEventListener("click",()=>{show(current-1);restart();});
+    document.getElementById("heroNext")?.addEventListener("click",()=>{show(current+1);restart();});
+    dots.addEventListener("click",e=>{const button=e.target.closest("[data-index]");if(!button)return;show(Number(button.dataset.index));restart();});
+    hero.addEventListener("mouseenter",()=>clearInterval(timer));
+    hero.addEventListener("mouseleave",restart);
+    show(0);restart();
+  }
+
+  document.addEventListener("DOMContentLoaded",()=>{init();initHeroSlideshow();});
 })();

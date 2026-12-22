@@ -61,9 +61,10 @@
       </header>
 
       <section id="page-home" class="page active">
-        <div class="hero">
+        <div class="hero" id="homeHero" aria-label="Featured archive banners">
           <div class="hero-copy"><span class="pill">✧ welcome to your archive</span><h1>Every song has<br>a little <em>story.</em></h1><p>Bring all your favorite melodies together in one lovely place.</p><button class="primary" data-go="library">Explore library <span>→</span></button></div>
           <div class="hero-art"><div class="disc">♫</div><span class="spark s1">✦</span><span class="spark s2">♡</span><span class="spark s3">✧</span><div class="hero-note">♪</div></div>
+          <div class="hero-controls" aria-label="Banner controls"><button class="hero-arrow" id="heroPrev" type="button" aria-label="Previous banner">‹</button><div class="hero-dots" id="heroDots" aria-label="Choose banner"></div><button class="hero-arrow" id="heroNext" type="button" aria-label="Next banner">›</button></div>
         </div>
         <div class="section-head"><div><p class="eyebrow">A LITTLE COLLECTION</p><h3>Recently added</h3></div><button class="text-btn" data-go="library">View all →</button></div>
         <div id="homeSongs" class="song-grid"></div>
