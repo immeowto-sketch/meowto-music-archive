@@ -1,7 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
-  let supabaseClient, currentUser, songs = [], playlists = [], voicebanks = [], authMode = "login", editingSongId = null, editingVoicebankId = null;
+  let supabaseClient, currentUser, songs = [], playlists = [], voicebanks = [], authMode = "login", editingSongId = null, editingVoicebankId = null, activeVoicebankProfileId = null;
   let currentSongId=null, playQueue=[], queueIndex=-1, currentPlaylistId=null, lyricsOriginal="";
   let repeatCurrent=false, repeatPlaylist=false, language=localStorage.getItem("meowto-language")||"en";
   const audio = $("#audioPlayer");
@@ -14,7 +14,7 @@
   function showPage(name) {
     $$(".page").forEach(p=>p.classList.toggle("active",p.id===`page-${name}`));
     $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-    const titles={home:"Welcome home ♡",library:"Music Library",dashboard:"Dashboard",favorites:"Favorites ♡",playlists:"My Playlists",voicebanks:"Voicebanks",language:"Language",account:"My Account","song-detail":"Song details"};
+    const titles={home:"Welcome home ♡",library:"Music Library",dashboard:"Dashboard",favorites:"Favorites ♡",playlists:"My Playlists",voicebanks:"Voicebanks","voicebank-profile":"Voicebank profile",language:"Language",account:"My Account","song-detail":"Song details"};
     $("#pageHeading").textContent=titles[name]||"Meowto Archive";
     if(name==="library") renderSongs("#librarySongs", songs);
     if(name==="favorites") renderSongs("#favoriteSongs", songs.filter(s=>s.is_favorite));
@@ -274,14 +274,17 @@
   }
   async function renderVoicebanks(){
     const el=$("#voicebankList");
+    const query=($("#voicebankSearch")?.value||"").trim().toLowerCase();
+    const visible=voicebanks.filter(v=>String(v.name||"").toLowerCase().includes(query));
     if(!voicebanks.length){el.innerHTML=empty("No voicebanks in your collection yet.");return;}
-    el.innerHTML=voicebanks.map(v=>`<article class="voicebank-card">
+    if(!visible.length){el.innerHTML=empty("No voicebanks match your search.");return;}
+    el.innerHTML=visible.map(v=>`<article class="voicebank-card">
       <div class="voicebank-avatar" data-vb-avatar="${v.id}"><span>☁</span></div>
       <div class="voicebank-card-info"><b>${escapeHtml(v.name)}</b><small>Voicebank</small>
-        <div class="voicebank-card-actions"><button class="small-btn edit" type="button" data-edit-voicebank="${v.id}">✎ Edit</button></div>
+        <div class="voicebank-card-actions"><button class="small-btn edit" type="button" data-edit-voicebank="${v.id}">✎ Edit</button><button class="small-btn more" type="button" data-open-voicebank="${v.id}" aria-label="Open voicebank profile">...</button></div>
       </div>
     </article>`).join("");
-    for(const v of voicebanks){
+    for(const v of visible){
       if(v.avatar_path){
         const url=await signedUrl("meowto-artwork",v.avatar_path);
         const avatar=el.querySelector(`[data-vb-avatar="${v.id}"]`);
@@ -289,6 +292,28 @@
       }
     }
     el.querySelectorAll("[data-edit-voicebank]").forEach(b=>b.addEventListener("click",()=>startEditVoicebank(b.dataset.editVoicebank)));
+    el.querySelectorAll("[data-open-voicebank]").forEach(b=>b.addEventListener("click",()=>openVoicebankProfile(b.dataset.openVoicebank)));
+  }
+  async function openVoicebankProfile(id){
+    const v=voicebanks.find(x=>x.id===id);if(!v)return;
+    activeVoicebankProfileId=id;
+    const form=$("#voicebankProfileForm");
+    form.elements.namedItem("name").value=v.name||"";
+    form.elements.namedItem("age").value=v.age||"";
+    form.elements.namedItem("language").value=v.language||"";
+    form.elements.namedItem("voice_tone").value=v.voice_tone||"";
+    form.elements.namedItem("development_history").value=v.development_history||"";
+    $("#voicebankProfileHeading").textContent=v.name||"Voicebank";
+    $("#voicebankProfileName").textContent=v.name||"Voicebank";
+    $("#voicebankProfileMessage").textContent="";
+    const avatar=$("#voicebankProfileAvatar");
+    avatar.innerHTML="☁";
+    if(v.avatar_path){const url=await signedUrl("meowto-artwork",v.avatar_path);if(url&&activeVoicebankProfileId===id)avatar.innerHTML=`<img src="${url}" alt="${escapeHtml(v.name)}">`;}
+    const used=songs.filter(song=>(song.voicebank_ids||[]).includes(id));
+    $("#voicebankSongCount").textContent=`${used.length} song${used.length===1?"":"s"}`;
+    await renderSongs("#voicebankProfileSongs",used);
+    showPage("voicebank-profile");
+    window.scrollTo({top:0,behavior:"smooth"});
   }
   function resetVoicebankForm(){
     const form=$("#voicebankForm");form.reset();editingVoicebankId=null;
@@ -455,6 +480,32 @@
       }catch(err){message($("#uploadMessage"),"Error: "+err.message,true);}finally{btn.disabled=false;}
     });
     $("#playlistForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,name=new FormData(form).get("name").trim();const {error}=await supabaseClient.from("playlists").insert({user_id:currentUser.id,name});if(error){toast(error.message);return;}form.reset();const {data}=await supabaseClient.from("playlists").select("*").order("sort_order");playlists=data||[];renderPlaylists();toast("Playlist created ♡");});
+    $("#voicebankSearch").addEventListener("input",()=>renderVoicebanks());
+    $("#backToVoicebanks").addEventListener("click",()=>showPage("voicebanks"));
+    $("#voicebankProfileForm").addEventListener("submit",async e=>{
+      e.preventDefault();
+      const id=activeVoicebankProfileId,v=voicebanks.find(x=>x.id===id);if(!v)return;
+      const fd=new FormData(e.currentTarget),btn=$("#saveVoicebankProfile");
+      const payload={
+        name:String(fd.get("name")||"").trim(),
+        age:String(fd.get("age")||"").trim()||null,
+        language:String(fd.get("language")||"").trim()||null,
+        voice_tone:String(fd.get("voice_tone")||"").trim()||null,
+        development_history:String(fd.get("development_history")||"").trim()||null
+      };
+      btn.disabled=true;message($("#voicebankProfileMessage"),"Saving profile...");
+      try{
+        const {error}=await supabaseClient.from("voicebanks").update(payload).eq("id",id);
+        if(error)throw error;
+        Object.assign(v,payload);
+        $("#voicebankProfileHeading").textContent=v.name;
+        $("#voicebankProfileName").textContent=v.name;
+        await renderVoicebanks();renderVoicebankChoices();
+        toast("Voicebank profile saved ♡");
+        message($("#voicebankProfileMessage"),"Saved successfully ♡");
+      }catch(err){message($("#voicebankProfileMessage"),"Error: "+err.message,true);}
+      finally{btn.disabled=false;}
+    });
     $("#voicebankAvatar").addEventListener("change",e=>{
       const file=e.target.files?.[0],preview=$("#voicebankPreview");
       if(!file){preview.innerHTML="<span>☁</span><small>Image preview</small>";return;}

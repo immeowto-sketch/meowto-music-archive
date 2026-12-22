@@ -168,3 +168,31 @@ button:disabled{opacity:.55;cursor:wait}
   #playlistTracks .add-playlist-row{grid-column:1 / -1;grid-row:5}
   #playlistTracks .card-actions .small-btn{font-size:9px;padding:7px 8px}
 }
+
+
+/* Voicebank search and individual profile pages */
+.voicebank-search-wrap{max-width:620px;margin:18px 0 22px}
+.voicebank-search-wrap input{margin:0;background:#fff}
+.voicebank-card-actions .more{background:#f6f3f7;color:#8e8290;min-width:42px;font-weight:900}
+.voicebank-profile-top{align-items:center}
+.voicebank-profile-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(300px,1.1fr);gap:22px;align-items:start}
+.voicebank-profile-panel{padding:25px}
+.voicebank-profile-identity{display:flex;align-items:center;gap:16px;padding-bottom:18px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.voicebank-profile-identity h3{margin:0 0 4px;font-size:22px}
+.voicebank-profile-identity p{margin:0;font-size:12px}
+.voicebank-profile-avatar{width:86px;height:86px;flex:0 0 86px;border-radius:22px;background:#ffe7f0;color:#c77b9d;display:grid;place-items:center;font-size:30px;overflow:hidden}
+.voicebank-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.voicebank-profile-panel .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.voicebank-profile-panel textarea{resize:vertical;min-height:74px}
+.voicebank-profile-panel .form-buttons{flex-wrap:wrap}
+.voicebank-profile-songs{min-width:0}
+.voicebank-profile-songs .section-head{margin-top:0}
+.voicebank-song-list{display:grid;gap:12px}
+.voicebank-song-list .song-card{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:15px;align-items:center;padding:12px 15px}
+.voicebank-song-list .cover{width:88px;height:88px;grid-row:1/4}
+.voicebank-song-list .song-card h4{margin:0 0 3px;white-space:normal}
+.voicebank-song-list .song-card p{margin:0}
+.voicebank-song-list .song-card .card-actions{grid-column:2;grid-row:3;margin-top:8px;flex-wrap:wrap}
+.voicebank-song-list .add-playlist-row{grid-column:2}
+@media(max-width:900px){.voicebank-profile-layout{grid-template-columns:1fr}}
+@media(max-width:620px){.voicebank-profile-panel .two-col{grid-template-columns:1fr}.voicebank-profile-top{flex-direction:row}.voicebank-song-list .song-card{grid-template-columns:68px minmax(0,1fr)}.voicebank-song-list .cover{width:68px;height:68px}}

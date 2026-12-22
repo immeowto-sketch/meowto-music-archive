@@ -150,7 +150,38 @@
           <div id="voicebankPreview" class="voicebank-preview"><span>☁</span><small>Image preview</small></div>
           <p id="voicebankMessage" class="field-hint">You can leave the image empty for now.</p>
         </form>
+        <div class="voicebank-search-wrap">
+          <input id="voicebankSearch" type="search" placeholder="⌕ Search voicebank name..." aria-label="Search voicebanks">
+        </div>
         <div id="voicebankList" class="voicebank-list"></div>
+      </section>
+      <section id="page-voicebank-profile" class="page">
+        <div class="section-head voicebank-profile-top">
+          <div><p class="eyebrow">VOICEBANK PROFILE</p><h3 id="voicebankProfileHeading">Voicebank</h3></div>
+          <button id="backToVoicebanks" class="text-btn" type="button">← Back to Voicebanks</button>
+        </div>
+        <div class="voicebank-profile-layout">
+          <section class="panel voicebank-profile-panel">
+            <div class="voicebank-profile-identity">
+              <div id="voicebankProfileAvatar" class="voicebank-profile-avatar">☁</div>
+              <div><h3 id="voicebankProfileName">Voicebank</h3><p class="muted">Voicebank information</p></div>
+            </div>
+            <form id="voicebankProfileForm">
+              <label>Name<input name="name" maxlength="100" required placeholder="Voicebank name"></label>
+              <div class="two-col">
+                <label>Age<input name="age" maxlength="80" placeholder="e.g. 16 / Unknown"></label>
+                <label>Language<input name="language" maxlength="120" placeholder="e.g. Japanese, English"></label>
+              </div>
+              <label>Voice tone<textarea name="voice_tone" rows="3" placeholder="Describe the voice, range, texture..."></textarea></label>
+              <label>Development history<textarea name="development_history" rows="6" placeholder="Release date, versions, developers, milestones..."></textarea></label>
+              <div class="form-buttons"><button id="saveVoicebankProfile" class="primary" type="submit">Save profile ♡</button><span id="voicebankProfileMessage" class="field-hint"></span></div>
+            </form>
+          </section>
+          <section class="voicebank-profile-songs">
+            <div class="section-head"><div><p class="eyebrow">IN THE ARCHIVE</p><h3>Songs using this voicebank</h3></div><span id="voicebankSongCount" class="count"></span></div>
+            <div id="voicebankProfileSongs" class="voicebank-song-list"></div>
+          </section>
+        </div>
       </section>
     </main>
 
