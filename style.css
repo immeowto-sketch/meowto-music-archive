@@ -197,40 +197,43 @@ button:disabled{opacity:.55;cursor:wait}
 @media(max-width:900px){.voicebank-profile-layout{grid-template-columns:1fr}}
 @media(max-width:620px){.voicebank-profile-panel .two-col{grid-template-columns:1fr}.voicebank-profile-top{flex-direction:row}.voicebank-song-list .song-card{grid-template-columns:68px minmax(0,1fr)}.voicebank-song-list .cover{width:68px;height:68px}}
 
-
 /* Theme selector */
-.theme-panel{max-width:680px;display:grid;gap:12px}
-.theme-choice{display:flex;align-items:center;gap:16px;width:100%;padding:15px 17px;border:1px solid var(--line);border-radius:16px;background:#fffafd;color:var(--ink);text-align:left;transition:.2s}
-.theme-choice:hover{transform:translateY(-1px);border-color:var(--pink)}
-.theme-choice>span:nth-child(2){display:grid;gap:3px;flex:1}
-.theme-choice small{color:var(--muted);font-size:12px}
-.theme-preview{width:66px;height:54px;border-radius:12px;display:grid;place-items:center;font-size:25px}
-.theme-preview-day{background:linear-gradient(135deg,#ffe1ed 0 50%,#dff5ec 50%);color:#bd7f9d}
-.theme-preview-night{background:radial-gradient(circle at 25% 25%,#fff 1px,transparent 2px),radial-gradient(circle at 70% 65%,#d5d4ff 1px,transparent 2px),linear-gradient(135deg,#151b3c,#34315d);background-size:22px 22px,29px 29px,auto;color:#f6e8ff}
-.theme-check{opacity:0;color:#5caa8d;font-weight:900;font-size:20px}
-.theme-choice.selected{border-color:#8fcdb8;box-shadow:0 0 0 2px #8fcdb822}
+.theme-panel{display:grid;gap:12px;max-width:620px}
+.theme-choice{width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);transition:.2s}
+.theme-choice:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.theme-choice.selected{border-color:var(--pink);box-shadow:0 0 0 2px #f6a9c833}
+.theme-preview{width:62px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:22px;flex:none}
+.theme-preview-day{background:linear-gradient(135deg,#ffe4ef,#bfe9dc);color:#bd6d95}
+.theme-preview-night{background:radial-gradient(circle at 20% 25%,#fff 1px,transparent 2px),radial-gradient(circle at 75% 65%,#fff 1px,transparent 2px),linear-gradient(135deg,#171a38,#34305c);background-size:19px 19px,27px 27px,auto;color:#f5d9ff}
+.theme-label{display:grid;gap:2px;flex:1}
+.theme-label small{color:var(--muted);font-size:12px}
+.theme-check{opacity:0;color:#d77ca1;font-weight:900}
 .theme-choice.selected .theme-check{opacity:1}
-.theme-note{font-size:12px;margin:2px 0 0}
-
-/* Night theme: midnight lavender surfaces with a subtle star field. */
-:root[data-theme="night"]{--pink:#c7a8ff;--pink2:#37345f;--mint:#8fd8d0;--cream:#10152d;--ink:#eeeaff;--muted:#aaa8c8;--line:#343653;--shadow:0 14px 40px #05081780}
-:root[data-theme="night"] body{background:radial-gradient(ellipse at 12% 8%,#29264e 0,transparent 38%),radial-gradient(ellipse at 90% 85%,#172f49 0,transparent 35%),var(--cream);color:var(--ink)}
-:root[data-theme="night"] body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.48;background-image:radial-gradient(1.4px 1.4px at 8% 17%,#fff,transparent 100%),radial-gradient(1px 1px at 22% 72%,#d9d5ff,transparent 100%),radial-gradient(1.5px 1.5px at 43% 31%,#fff,transparent 100%),radial-gradient(1px 1px at 61% 12%,#d9d5ff,transparent 100%),radial-gradient(1.5px 1.5px at 79% 58%,#fff,transparent 100%),radial-gradient(1px 1px at 93% 26%,#d9d5ff,transparent 100%);background-size:260px 220px,310px 270px,370px 320px,290px 250px,340px 300px,400px 350px}
-:root[data-theme="night"] .app,:root[data-theme="night"] .main,:root[data-theme="night"] .sidebar,:root[data-theme="night"] .topbar{position:relative;z-index:1}
-:root[data-theme="night"] .sidebar{background:#171b38;border-color:#343653}
-:root[data-theme="night"] .brand,:root[data-theme="night"] .nav-item{color:#c9c5e8}
-:root[data-theme="night"] .nav-item:hover,:root[data-theme="night"] .nav-item.active{background:#34345d;color:#f3dfff}
-:root[data-theme="night"] .user-chip:hover{background:#292d50}
-:root[data-theme="night"] .panel,:root[data-theme="night"] .song-card,:root[data-theme="night"] .playlist-card,:root[data-theme="night"] .voicebank-card,:root[data-theme="night"] .auth-card,:root[data-theme="night"] .action-modal{background:#1b203e;border-color:#373a60;color:var(--ink)}
-:root[data-theme="night"] input,:root[data-theme="night"] textarea,:root[data-theme="night"] select{background:#121831!important;border-color:#3b3e63!important;color:#f0edff!important}
-:root[data-theme="night"] input::placeholder,:root[data-theme="night"] textarea::placeholder{color:#8584a8}
-:root[data-theme="night"] .small-btn,:root[data-theme="night"] .language-choice,:root[data-theme="night"] .repeat-btn,:root[data-theme="night"] .repeat-playlist{background:#34345d;color:#e6dcff;border-color:#45466f}
-:root[data-theme="night"] .primary{background:linear-gradient(135deg,#a78be8,#7a9ed5);color:#17152e}
-:root[data-theme="night"] .hero{box-shadow:0 16px 45px #05081780}
-:root[data-theme="night"] .theme-choice{background:#202546;color:#eeeaff;border-color:#3a3e65}
-:root[data-theme="night"] .theme-choice.selected{border-color:#9e8ae7;box-shadow:0 0 0 2px #9e8ae722}
-:root[data-theme="night"] .theme-check{color:#a9e6d8}
-:root[data-theme="night"] .playlist-remove-option{background:#24294a;color:#eeeaff;border-color:#41456c}
-:root[data-theme="night"] .action-modal-backdrop{background:#050817aa}
-:root[data-theme="night"] .account-profile-heading,:root[data-theme="night"] .account-logout{border-color:#373a60}
-:root[data-theme="night"] .detail-artwork{background:linear-gradient(135deg,#39345f,#244b5b);color:#d7c5ff}
+.theme-note{font-size:12px;margin:4px 2px 0}
+:root[data-theme="night"]{
+ --pink:#e3a0d5;--pink2:#393052;--mint:#8fcac4;--cream:#101329;
+ --ink:#ece8fa;--muted:#aaa5c5;--line:#343451;--shadow:0 14px 40px #05061570;
+}
+:root[data-theme="night"] body{background:#101329;color:#ece8fa}
+:root[data-theme="night"] body::before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.48;
+ background-image:radial-gradient(1px 1px at 8% 18%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 27% 72%,#d9d4ff 99%,transparent),radial-gradient(1px 1px at 46% 34%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 68% 16%,#fff 99%,transparent),radial-gradient(1px 1px at 84% 63%,#d9d4ff 99%,transparent),radial-gradient(1px 1px at 93% 28%,#fff 99%,transparent);
+ background-size:310px 240px,370px 290px,260px 220px,390px 300px,330px 260px,280px 230px;
+}
+:root[data-theme="night"] .sidebar,:root[data-theme="night"] .topbar,:root[data-theme="night"] .panel,:root[data-theme="night"] .song-card,:root[data-theme="night"] .playlist-card,:root[data-theme="night"] .auth-card,:root[data-theme="night"] .player,:root[data-theme="night"] .modal-card{
+ background:#1b1d3b;color:#ece8fa;border-color:#343451
+}
+:root[data-theme="night"] .sidebar{background:#191a36}
+:root[data-theme="night"] .nav-item{color:#d9d4ef}
+:root[data-theme="night"] .nav-item:hover,:root[data-theme="night"] .nav-item.active{background:#38345d;color:#fff}
+:root[data-theme="night"] input,:root[data-theme="night"] textarea,:root[data-theme="night"] select{background:#13152d;color:#f1edff;border-color:#41405f}
+:root[data-theme="night"] .muted,:root[data-theme="night"] .theme-label small{color:#aaa5c5}
+:root[data-theme="night"] .theme-choice{background:#202243;color:#f1edff;border-color:#41405f}
+:root[data-theme="night"] .theme-choice.selected{border-color:#dca4e8;box-shadow:0 0 0 2px #dca4e833}
+:root[data-theme="night"] .theme-check{color:#e5b6f0}
+:root[data-theme="night"] .auth-wrap{background:radial-gradient(circle at 15% 20%,#373052 0,transparent 30%),radial-gradient(circle at 85% 80%,#1b4147 0,transparent 32%),#101329}
+:root[data-theme="night"] .auth-tabs{background:#292747}
+:root[data-theme="night"] .auth-tabs button.active{background:#414064;color:#fff}
+:root[data-theme="night"] .page,:root[data-theme="night"] .main,:root[data-theme="night"] .app{position:relative}
+:root[data-theme="night"] .main{z-index:1}
+:root[data-theme="night"] .sidebar,:root[data-theme="night"] .player{z-index:4}
